@@ -26,17 +26,25 @@ Read this file when the user is on Windows with NVDA, or asks how to get screen-
 
 ## Setup on the Windows PC (once)
 
-1. Install NVDA (free, nvaccess.org) and make it the default screen reader; set its language (the transcripts are in
-   NVDA's interface language; both French and English are understood by the review script).
-2. Install Node.js and Google Chrome, then in `skills/rgaa-raweb-audit/scripts/`:
-   `npm install @guidepup/guidepup playwright`. Chrome is used through its installed channel (no browser download);
-   `--browser firefox` needs `npx playwright install firefox`, `--browser edge` needs Edge installed.
-3. `npx @guidepup/setup setup` configures NVDA for automation (adds the Guidepup add-on and settings). Run it once,
-   and again after an NVDA upgrade.
-4. `node nvda_capture.js check` must print `ready`.
+Guidepup drives its **own NVDA build** (NVDA 2026.3 with the Guidepup add-on for `@guidepup/guidepup` 0.40.0), which
+it downloads into `%LOCALAPPDATA%\guidepup\`. No separate NVDA installation is needed, and an installed NVDA is left
+alone: if it is running, the capture quits it and starts it again afterwards.
+
+1. Install Node.js (LTS), Python 3 and Google Chrome.
+2. In the folder you run the audit from (the script looks for the two packages there first, then in its own folder):
+   `npm install @guidepup/guidepup@0.40.0 playwright`
+3. In the same folder: `npx @guidepup/setup install`. This downloads the NVDA build that matches the installed
+   Guidepup version. Run it again after upgrading Guidepup. (`npx @guidepup/setup setup` does nothing on Windows; it
+   configures macOS and Linux only.)
+4. `node <skill>/scripts/nvda_capture.js check` must end with `ready`. It verifies Node, Playwright, Guidepup, the
+   presence of Guidepup's `nvda.exe`, and that Chrome launches. Firefox and Edge are optional.
+
+Chrome is used through its installed channel, so no Playwright browser download is needed; `--browser firefox` needs
+`npx playwright install firefox`, `--browser edge` needs Edge installed.
 
 During a capture: keep the session unlocked, do not touch keyboard or mouse, let the browser window stay in front.
-NVDA started by the script replaces a running NVDA and restores it afterwards.
+The transcripts are in the language of Guidepup's NVDA profile; the review script understands French and English
+phrases.
 
 ## Running the pass
 
@@ -99,6 +107,7 @@ captured, and that JAWS, VoiceOver and TalkBack were not run (unless they were, 
 * Non-focusable elements are given a temporary `tabindex="-1"` to receive the focus for the "on focus" line, then the
   attribute is removed; the "line read" phrase is the browse-mode reading and is the one to quote for 1.x, 9.x, 10.x.
 * Elements hidden, inside a closed menu or a dialog, are reported as not visible; open them in a manual pass.
-* NVDA verbosity settings change the phrases (punctuation, "visité", levels); keep NVDA's defaults, which
-  `@guidepup/setup` installs, for comparable transcripts.
+* Phrases depend on NVDA's verbosity settings; the capture uses the profile shipped with Guidepup's NVDA build, so
+  transcripts are comparable between machines. "NVDA is not installed" at start means step 3 was not run in the
+  folder where Guidepup is installed.
 * The linear reading stops when the same phrase repeats or at `--max-items`; very long pages need a higher cap.

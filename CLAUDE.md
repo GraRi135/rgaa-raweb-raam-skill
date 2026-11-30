@@ -137,8 +137,11 @@ report structure and the "test first what fails most" guidance; headline figures
 - NVDA pass (`nvda_capture.js`, `nvda_review.py`, `references/screen-reader-nvda.md`): built and tested end to end in
   `--mock` mode on Linux only; the real-NVDA path (Guidepup API: start/next/nextHeading/perform/lastSpokenPhrase/
   itemText, keyboard commands reportCurrentFocus, readLine, moveToNextFormField…) has NOT yet run on a Windows PC.
-  First real run: `npm install @guidepup/guidepup playwright`, `npx @guidepup/setup setup`, `node nvda_capture.js check`,
-  then one page (Chrome by default); fix phrase parsing in nvda_review.py VOCAB against the real transcripts.
+  First real run, in the audit folder: `npm install @guidepup/guidepup@0.40.0 playwright`, then
+  `npx @guidepup/setup install` (downloads Guidepup's own NVDA build 2026.3 into %LOCALAPPDATA%\guidepup; no separate
+  NVDA install; `setup setup` is a no-op on Windows), `node <skill>/scripts/nvda_capture.js check`, then one page
+  (Chrome by default); fix phrase parsing in nvda_review.py VOCAB against the real transcripts. The script resolves
+  the two packages from the current folder first, then from its own folder.
   Counting rule decided with the owner: NC under NVDA is definitive, C stays provisional until JAWS and VoiceOver.
 - Android test on a real APK: the cloud session cannot run adb or an emulator. Plan: run the audit from the owner's
   PC (Claude Code locally, or Remote Control from the Claude desktop app), with the emulator running and adb on PATH;

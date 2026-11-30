@@ -19,8 +19,11 @@
 //          --mock (no NVDA: phrases derived from the accessibility tree, to test the pipeline on any OS; add --headless on a server),
 //          --browser chromium (Playwright's own Chromium, when Chrome is not installed).
 //
-// Setup on the Windows PC (once): install NVDA, Node and Google Chrome, then in this folder
-//   npm install @guidepup/guidepup playwright   and   npx @guidepup/setup setup
+// Setup on the Windows PC (once): install Node and Google Chrome, then in the folder you run the audit from
+// (or in this scripts folder):
+//   npm install @guidepup/guidepup@0.40.0 playwright
+//   npx @guidepup/setup install        (downloads Guidepup's own NVDA build; no separate NVDA installation is needed)
+// The two packages are looked up from the current folder first, then from this script's folder.
 // Keep the session unlocked and do not touch keyboard or mouse during a capture: NVDA reads the focused window.
 'use strict';
 const fs = require('fs');
@@ -41,13 +44,32 @@ const settleMs = +opt('--settle', 250);
 const lang = opt('--lang', 'fr');
 const mock = flag('--mock');
 
+// Packages are resolved from the folder the command runs in first (the audit folder), then from this script's folder,
+// so the plugin can stay read-only wherever Claude Code installed it.
+function resolveFrom(name) {
+  try { return require.resolve(name, { paths: [process.cwd(), __dirname] }); } catch (e) { return null; }
+}
 function loadGuidepup() {
-  try { return require('@guidepup/guidepup'); } catch (e) {
-    return null;
-  }
+  const p = resolveFrom('@guidepup/guidepup'); if (!p) return null;
+  try { return require(p); } catch (e) { return null; }
 }
 function loadPlaywright() {
-  try { return require('playwright'); } catch (e) { return null; }
+  const p = resolveFrom('playwright');
+  try { return require(p || 'playwright'); } catch (e) { return null; }
+}
+// Guidepup drives its own NVDA build, downloaded by `npx @guidepup/setup install` into the Guidepup cache.
+function guidepupNvda() {
+  const main = resolveFrom('@guidepup/guidepup'); if (!main) return null;
+  let dir = path.dirname(main), manifest = null, version = '';
+  for (let i = 0; i < 6 && !manifest; i++) { const m = path.join(dir, 'manifest.json'); if (fs.existsSync(m)) manifest = m; else dir = path.dirname(dir); }
+  if (!manifest) return null;
+  try { version = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).version; } catch (e) { /* ignore */ }
+  let asset = null;
+  try { asset = (JSON.parse(fs.readFileSync(manifest, 'utf8')).screenReaders || []).find(x => x.id === 'nvda').assets[0]; } catch (e) { return null; }
+  const cache = process.env.GUIDEPUP_SCREEN_READERS_PATH ? path.resolve(process.env.GUIDEPUP_SCREEN_READERS_PATH)
+    : path.resolve(process.env.LOCALAPPDATA || path.join(require('os').homedir(), 'AppData', 'Local'), 'guidepup');
+  const exe = path.join(cache, 'nvda', 'all', asset.version, 'extracted', 'nvda.exe');
+  return { guidepupVersion: version, nvdaBuild: asset.version, exe, installed: fs.existsSync(exe) };
 }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -59,20 +81,22 @@ async function check() {
   lines.push(`platform: ${process.platform} ${win ? '(ok)' : '(NVDA needs Windows; use --mock here to test the pipeline)'}`);
   lines.push(`node: ${process.version}`);
   const pw = loadPlaywright();
-  lines.push(`playwright: ${pw ? 'found' : 'MISSING (npm install playwright, then npx playwright install firefox chromium)'}`);
+  lines.push(`playwright: ${pw ? 'found' : 'MISSING (npm install playwright)'}`);
   const g = loadGuidepup();
-  lines.push(`@guidepup/guidepup: ${g ? 'found' : 'MISSING (npm install @guidepup/guidepup, then npx @guidepup/setup setup)'}`);
-  if (g && win) {
-    let det = 'unknown';
-    try { det = g.nvda.detect() ? 'NVDA is the default screen reader' : 'NVDA not detected as default (installed? run npx @guidepup/setup setup)'; } catch (e) { det = 'detect failed: ' + e.message; }
-    lines.push(`nvda: ${det}`);
+  const info = guidepupNvda();
+  lines.push(`@guidepup/guidepup: ${g ? 'found' + (info && info.guidepupVersion ? ' (' + info.guidepupVersion + ')' : '') : 'MISSING (npm install @guidepup/guidepup@0.40.0 in this folder: ' + process.cwd() + ')'}`);
+  let nvdaOk = false;
+  if (info) {
+    nvdaOk = info.installed;
+    lines.push(`nvda (Guidepup build ${info.nvdaBuild}): ${info.installed ? 'installed' : (win ? 'MISSING' : 'not installed (expected: Windows only)')} — ${info.exe}` + (info.installed || !win ? '' : '\n  run: npx @guidepup/setup install   (in the folder where @guidepup/guidepup is installed)'));
   }
   if (pw) {
     for (const [name, launch] of [['firefox', () => pw.firefox.launch()], ['chrome', () => pw.chromium.launch({ channel: 'chrome' })], ['edge', () => pw.chromium.launch({ channel: 'msedge' })]]) {
       try { const b = await launch(); lines.push(`${name}: ok (${b.version()})`); await b.close(); } catch (e) { lines.push(`${name}: not available (${e.message.split('\n')[0]})`); }
     }
   }
-  lines.push(win && g && pw ? 'ready: node nvda_capture.js URL --page P01 --findings findings.json   (Chrome by default; firefox / edge are optional)' : 'not ready: fix the items marked MISSING / not available (only chrome is required)');
+  const chromeOk = lines.some(l => l.startsWith('chrome: ok'));
+  lines.push(win && g && pw && nvdaOk && chromeOk ? 'ready: node nvda_capture.js URL --page P01 --out nvda   (Chrome by default; firefox / edge are optional)' : 'not ready: fix the items marked MISSING / not available (only chrome is required; firefox and edge are optional)');
   console.log(lines.join('\n'));
 }
 
@@ -252,12 +276,14 @@ async function main() {
     for (const s of (doc.sample || [])) if (s.url && /^[a-z][a-z0-9+.-]*:/i.test(s.url)) pages.push({ id: s.id, title: s.title || '', url: s.url });
     if (!pages.length) { console.error('usage: node nvda_capture.js URL --page P01 [--findings findings.json] | --findings findings.json (sample with URLs) | check'); process.exit(2); }
   }
-  const pw = loadPlaywright(); if (!pw) { console.error('playwright is not installed: npm install playwright && npx playwright install firefox chromium'); process.exit(2); }
+  const pw = loadPlaywright(); if (!pw) { console.error('playwright is not installed: npm install playwright (in the folder you run this from, or in the scripts folder)'); process.exit(2); }
   let drv;
   if (mock) drv = null; // created per page (needs the page)
   else {
     if (process.platform !== 'win32') { console.error('NVDA runs on Windows only. On this machine use --mock to test the pipeline, or run this script on the Windows PC.'); process.exit(2); }
-    const g = loadGuidepup(); if (!g) { console.error('@guidepup/guidepup is not installed: npm install @guidepup/guidepup && npx @guidepup/setup setup'); process.exit(2); }
+    const g = loadGuidepup(); if (!g) { console.error('@guidepup/guidepup is not installed: npm install @guidepup/guidepup@0.40.0 then npx @guidepup/setup install (run: node nvda_capture.js check)'); process.exit(2); }
+    const info = guidepupNvda();
+    if (info && !info.installed) { console.error(`Guidepup's NVDA build ${info.nvdaBuild} is not installed (${info.exe}). Run: npx @guidepup/setup install`); process.exit(2); }
     drv = realDriver(g);
   }
   fs.mkdirSync(outDir, { recursive: true });
