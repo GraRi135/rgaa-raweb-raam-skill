@@ -87,11 +87,12 @@ class Node:
         return self.aria_hidden() or self.css_hidden()
 
     def css_hidden(self):
-        """Hidden from everyone (hidden attribute, inline display:none / visibility:hidden), as opposed to aria-hidden."""
+        """Hidden from everyone (hidden attribute, inline display:none / visibility:hidden), as opposed to aria-hidden.
+        render_page.js marks the elements that style sheets hide with data-a11y-hidden, which a static read cannot see."""
         for a in [self] + list(self.ancestors()):
             if a.tag is None:
                 continue
-            if a.has("hidden"):
+            if a.has("hidden") or a.has("data-a11y-hidden"):
                 return True
             st = (a.get("style") or "").replace(" ", "").lower()
             if "display:none" in st or "visibility:hidden" in st:
@@ -525,8 +526,16 @@ class Scanner:
                 if n.role() == "img" and not named:
                     self.add("fail", "1.1", "1.1.5", '<svg role="img"> without text alternative (<title>, aria-label or aria-labelledby).', n)
                 elif n.role() != "img":
-                    where = " (inside a link/button: the parent must then carry the name)" if n.closest("a", "button") is not None else ""
-                    self.add("fail", "1.1", "1.1.5", f'<svg> is neither role="img" with a name (if informative, 1.1.5) nor aria-hidden="true" (if decorative, 1.2.4){where}.', n)
+                    ctrl = n.closest("a", "button")
+                    ctrl_name = accessible_name(ctrl, self.byid, self.labels_for)[0] if ctrl is not None else ""
+                    if ctrl is not None and ctrl_name and not named:
+                        # The link or button already has a name from elsewhere: the icon is decorative there.
+                        self.add("fail", "1.2", "1.2.4", f'Decorative <svg> without aria-hidden="true" inside a control already named "{ctrl_name[:40]}".', n)
+                    elif named:
+                        self.add("fail", "1.1", "1.1.5", '<svg> with a text alternative but without role="img".', n)
+                    else:
+                        where = " (inside a link/button that has no other name)" if ctrl is not None else ""
+                        self.add("fail", "1.1", "1.1.5", f'<svg> is neither role="img" with a name (if informative, 1.1.5) nor aria-hidden="true" (if decorative, 1.2.4){where}.', n)
             if n.tag == "canvas" and not n.hidden():
                 self.add("review", "1.1", "1.1.8", "<canvas>: needs role=img + name, inner alternative content, or an adjacent alternative if informative; aria-hidden if decorative (1.2.5).", n)
             if n.tag in ("object", "embed") and (n.get("type") or "").lower().startswith("image/") and not n.hidden():

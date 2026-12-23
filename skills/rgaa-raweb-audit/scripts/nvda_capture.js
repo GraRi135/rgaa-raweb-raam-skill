@@ -120,10 +120,52 @@ function realDriver(g) {
     },
     reportFocus: async () => { await nvda.perform(kc.reportCurrentFocus); await sleep(settleMs); return norm(await nvda.lastSpokenPhrase()); },
     readLine: async () => { await nvda.perform(kc.readLine); await sleep(settleMs); return norm(await nvda.lastSpokenPhrase()); },
+    exitFocus: async () => { await nvda.perform(kc.exitFocusMode, { capture: false }); await sleep(100); },
     clear: () => nvda.clearSpokenPhraseLog(),
     log: () => nvda.spokenPhraseLog(),
+    // Put NVDA inside the page. NVDA reads the window that has the operating-system focus, which right after launch
+    // is usually the terminal: ask NVDA for the window title, switch windows (Alt+Escape) until the browser is in
+    // front, click an empty spot of the page, reset browse mode, go to the top. Same routine as @guidepup/playwright.
+    enter: async (page, appName) => {
+      const clean = t => String(t || '').toLowerCase().replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+      const pageTitle = clean(await page.title()); const app = clean(appName);
+      const inFront = w => { const c = clean(w); return (pageTitle.length > 0 && c.startsWith(pageTitle)) || (app.length > 0 && c.includes(app)); };
+      const windowTitle = async () => { await nvda.perform(kc.reportTitle); await sleep(settleMs); return norm(await nvda.lastSpokenPhrase()); };
+      await nvda.perform(kc.exitFocusMode, { capture: false }); await sleep(100);
+      let title = await windowTitle(); let switches = 0;
+      while (!inFront(title) && switches < 10) {
+        switches++;
+        await nvda.perform({ keyCode: [g.WindowsKeyCodes.Escape], modifiers: [g.WindowsModifiers.Alt] }, { capture: false });
+        await sleep(500);
+        title = await windowTitle();
+      }
+      if (!inFront(title)) throw new Error(`the browser window could not be brought to the front (NVDA reports the window "${title}"). Close or minimise other windows, click the browser once, and run again.`);
+      await page.bringToFront();
+      const pt = await page.evaluate(SAFE_POINT);
+      await page.mouse.click(pt.x, pt.y);
+      await nvda.perform(kc.readNextFocusableItem, { capture: false }); await sleep(100);
+      await nvda.perform(kc.toggleBetweenBrowseAndFocusMode, { capture: false }); await sleep(100);
+      await nvda.perform(kc.toggleBetweenBrowseAndFocusMode, { capture: false }); await sleep(100);
+      await nvda.perform(kc.exitFocusMode, { capture: false }); await sleep(100);
+      await nvda.clearSpokenPhraseLog(); await nvda.clearItemTextLog();
+      await nvda.perform({ keyCode: [g.WindowsKeyCodes.Home], modifiers: [g.WindowsModifiers.Control] }, { capture: false }); await sleep(settleMs);
+      return { windowTitle: title, windowSwitches: switches, clickedAt: pt };
+    },
   };
 }
+
+// A point of the viewport that holds no link, control or media, so that clicking it gives the document the focus
+// without activating anything. Runs in the page.
+const SAFE_POINT = () => {
+  const risky = 'a,button,input,select,textarea,label,summary,details,iframe,video,audio,object,embed,[onclick],[role=button],[role=link],[role=tab],[role=menuitem],[tabindex],[contenteditable]';
+  const w = window.innerWidth, h = window.innerHeight;
+  for (const fy of [0.5, 0.35, 0.65, 0.2, 0.8, 0.95, 0.05]) for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9, 0.99, 0.01]) {
+    const x = Math.round(w * fx), y = Math.round(h * fy); const e = document.elementFromPoint(x, y);
+    if (e && !e.closest(risky)) return { x, y, safe: true };
+  }
+  return { x: 1, y: 1, safe: false };
+};
+const APP_NAMES = { chrome: 'Google Chrome', chromium: 'Chrome for Testing', edge: 'Microsoft Edge', firefox: 'Nightly' };
 
 // The mock derives phrases from the accessibility tree (Playwright aria snapshot). It exists to test the pipeline
 // where NVDA cannot run; its output is NOT screen-reader evidence and is labelled as such.
@@ -158,6 +200,7 @@ function mockDriver(getPage) {
     },
     reportFocus: async () => { const page = getPage(); return norm(await page.evaluate(() => { const a = document.activeElement; if (!a) return ''; const n = a.getAttribute('aria-label') || a.textContent || a.value || ''; return (a.tagName || '').toLowerCase() + ' ' + n.trim().slice(0, 80); })); },
     readLine: async () => (items[Math.max(pos, 0)] || { spoken: '' }).spoken,
+    exitFocus: async () => {}, enter: async () => ({ windowTitle: 'mock', windowSwitches: 0 }),
     clear: async () => {}, log: async () => items.map(i => i.spoken),
   };
 }
@@ -184,8 +227,9 @@ async function capturePage(pw, drv, browserName, pageUrl, pageId, pageTitle, fin
     date: new Date().toISOString(), lang, mock: drv.mock, linear: [], lists: {}, findings: [], notes: [] };
   try {
     await page.goto(pageUrl, { waitUntil: 'networkidle', timeout: 60000 }).catch(e => rec.notes.push('load: ' + e.message.split('\n')[0]));
-    await page.bringToFront();
     await sleep(waitMs);
+    // 0. get NVDA into the page (throws when the browser window cannot be brought to the front)
+    rec.entry = await drv.enter(page, APP_NAMES[browserName] || browserName);
     // 1. linear reading from the top
     await drv.clear();
     rec.top = await drv.top();
@@ -199,7 +243,7 @@ async function capturePage(pw, drv, browserName, pageUrl, pageId, pageTitle, fin
     if (rec.linear.length >= maxItems) rec.notes.push(`linear reading stopped at --max-items ${maxItems}`);
     // 2. structure lists
     for (const what of ['headings', 'links', 'landmarks', 'formFields', 'graphics', 'tables', 'lists']) {
-      await drv.top(); const out = []; let prev = null, same = 0;
+      await drv.exitFocus(); await drv.top(); const out = []; let prev = null, same = 0;
       for (let i = 0; i < 200; i++) {
         const r = await drv.jump(what);
         if (!r.spoken || NO_NEXT.test(r.spoken)) break;
@@ -219,7 +263,7 @@ async function capturePage(pw, drv, browserName, pageUrl, pageId, pageTitle, fin
         entry.visible = await loc.isVisible();
         entry.tag = await loc.evaluate(e => e.tagName.toLowerCase());
         entry.focusable = await loc.evaluate(e => { const t = e.tagName.toLowerCase(); const ti = e.getAttribute('tabindex'); return (/^(a|button|input|select|textarea|summary|iframe)$/.test(t) && !(t === 'a' && !e.hasAttribute('href'))) || (ti !== null && +ti >= 0); });
-        await drv.clear();
+        await drv.exitFocus(); await drv.clear();
         if (entry.focusable) { await loc.focus(); }
         else { await loc.evaluate(e => { e.setAttribute('data-nvda-tmp', '1'); e.tabIndex = -1; e.focus(); }); }
         await sleep(settleMs);
@@ -289,20 +333,26 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const same = (a, b) => a.replace(/#.*$/, '').replace(/\/$/, '') === b.replace(/#.*$/, '').replace(/\/$/, '');
   const written = [];
+  let failed = 0, stopAll = false;
   if (drv) { console.log('starting NVDA…'); await drv.start(); }
   try {
     for (const p of pages) {
-      const findings = allFindings.filter(f => f.selector && (f.url ? same(f.url, p.url) : (f.pages || []).includes(p.id)));
+      // a finding belongs to this page when it lists the page id, or (no page list) when its url is this page's url
+      const findings = allFindings.filter(f => f.selector && ((f.pages && f.pages.length) ? f.pages.includes(p.id) : (f.url ? (same(f.url, p.url) || p.url.endsWith('/' + f.url)) : true)));
       for (const b of browsers) {
         console.log(`${p.id} ${p.url} — ${b} — ${findings.length} finding(s)`);
         let pageRef = null; const d = drv || mockDriver(() => pageRef);
-        const rec = await capturePage(pw, d, b, p.url, p.id, p.title, findings, pg => { pageRef = pg; });
+        let rec;
+        try { rec = await capturePage(pw, d, b, p.url, p.id, p.title, findings, pg => { pageRef = pg; }); }
+        catch (e) { console.error(`  FAILED on ${p.id} (${b}): ${e.message.split('\n')[0]}`); failed++; if (!mock) { stopAll = true; break; } continue; }
+        if (!rec.mock && rec.linear.length < 3) rec.notes.push('very short reading: check that the browser window kept the focus during the capture');
         const base = path.join(outDir, `${p.id}-${b}`.replace(/[^A-Za-z0-9_-]+/g, '-'));
         fs.writeFileSync(base + '.json', JSON.stringify(rec, null, 1));
         fs.writeFileSync(base + '.md', toMarkdown(rec));
         written.push(base + '.json');
         console.log(`  wrote ${base}.json (${rec.linear.length} lines, ${Object.values(rec.lists).reduce((a, v) => a + v.length, 0)} list items, ${rec.findings.length} finding checks)`);
       }
+      if (stopAll) break;
     }
   } finally { if (drv) await drv.stop().catch(() => {}); }
   console.log(`done: ${written.length} capture(s) in ${outDir}/ — next: python3 nvda_review.py ${outDir}/${findingsFile ? ' --findings ' + findingsFile : ''}`);

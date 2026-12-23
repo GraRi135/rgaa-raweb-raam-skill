@@ -18,13 +18,14 @@ method, what 228 published SIP audits show (most frequent findings, report struc
 | Script | Purpose |
 |---|---|
 | `scripts/criteria.py` | look up criteria, tests, test procedures, glossary; diff RAWeb vs RGAA |
-| `scripts/scan_html.py` | static pre-check of an HTML page or URL, findings mapped to criteria and tests |
+| `scripts/scan_html.py` | static pre-check of an HTML page or URL, findings mapped to criteria and tests; ignores content that style sheets hide when given the rendered DOM |
 | `scripts/audit_grid.py` | create a pages × criteria grid, fill statuses, compute the compliance rate and status with the official rules |
 | `scripts/contrast.py` | contrast ratios with the RGAA/RAWeb thresholds (text, components, focus), from colour pairs or a stylesheet |
 | `scripts/android_audit.py` | Android app screens through adb (device or emulator): view hierarchy, screenshot, 200 % text, orientation, TalkBack toggle; findings mapped to RAAM 1.1 |
 | `scripts/nvda_capture.js`, `scripts/nvda_review.py` | drive the real NVDA screen reader on each page (Windows, Chrome through Guidepup; Firefox and Edge optional), record what it announces, turn it into evidence in the findings and the report |
-| `scripts/build_report.py` | findings file → one accessible HTML report with annotated screenshots embedded, and an A4 PDF, in the SIP's report order |
-| `scripts/render_page.js` | optional: render a URL with Playwright (SPA support, tab order, zoom and mobile screenshots); `--annotate` outlines each finding's element and clips a screenshot; `--print` makes the PDF |
+| `scripts/build_report.py` | scan and probe results → findings file (one finding per defect, pages listed) → one accessible HTML report with annotated screenshots embedded, and a tagged A4 PDF, in the SIP's report order, with the SIP's recommendation and explanation texts inserted |
+| `scripts/render_page.js` | optional: render a URL with Playwright (SPA support, cookie banner, logged-in session); `--probes` measures contrast, focus visibility, reflow at 320 px, 200 % zoom and text spacing; `--annotate` outlines each finding's element and clips a screenshot; `--print` makes the PDF |
+| `scripts/pdf_check.py` | downloadable PDF files (criterion 13.3): tagged or not, language, title, image-only scans, for a file, a URL or every document a page links to |
 | `scripts/refresh_data.py` | regenerate the bundled data from the upstream GitHub repositories |
 
 ## Important: an aid, not an audit
@@ -108,7 +109,7 @@ until a person runs them.
 * [Accessibility statements](docs/statements.md): France and Luxembourg obligations, computing the rate from a grid.
 * [How the skill was evaluated](docs/evaluation.md): test cases, results with and without the skill, calibration on 228 real SIP audits, known weaknesses.
 * [Updating the bundled data](docs/updating-data.md) when a standard changes.
-* [Contributing](docs/contributing.md).
+* [Contributing](docs/contributing.md) and the [changelog](CHANGELOG.md).
 * [Examples](examples/README.md): fictional inputs and the reports Claude produced from them.
 * [Explainer](explainer/README.md): a single hostable page, in French and English, that teaches twelve accessibility rules with simulations, visual challenges and a quiz, for people who do not know the rules.
 
@@ -128,6 +129,7 @@ skills/rgaa-raweb-audit/
 │   └── data/                 criteria + tests + methodology + glossary JSON (see NOTICE.md)
 ├── scripts/                  the tools above (Python 3 stdlib; render_page.js needs Node + Playwright)
 └── evals/                    test cases (claude plugin eval compatible)
+tests/                        regression tests of the tools on fictional fixtures (python3 -m unittest discover -s tests)
 ```
 
 ## Licence

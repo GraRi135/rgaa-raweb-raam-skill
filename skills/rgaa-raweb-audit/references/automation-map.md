@@ -4,6 +4,13 @@
 maps each finding to a criterion and test. This table says how far to trust it, criterion by criterion, so that the
 report never presents an automated observation as a completed test.
 
+**Scan the rendered DOM when you can.** A static read cannot see style sheets, so content hidden with a CSS class (an
+icon sprite, a closed menu, a template) looks like visible content with missing alternatives or names. In the two
+real-site trials this was the main source of false alarms. `render_page.js URL > page.html` writes the DOM with
+`data-a11y-hidden="css"` on every element that computed styles hide (`display:none`, `visibility:hidden`), and the
+scanner then treats those elements like `hidden` ones. Visually-hidden text (`.sr-only`, clip, off-screen) is not
+marked: screen readers read it.
+
 Status vocabulary used by the scanner:
 
 * **FAIL**: the markup itself violates the test (an auditor would record NC). Still quote the element in the report and
@@ -15,7 +22,7 @@ Status vocabulary used by the scanner:
 |---|---|---|---|
 | 1 Images | missing alt / role=img name / svg neither named nor hidden / input image alt / area alt / decorative image carrying title or aria-label (1.1, 1.2) | alt relevance, file-name or generic alt (1.3), captions (1.9), canvas/object/embed (1.1) | whether an image conveys information at all, detailed descriptions (1.6, 1.7), images of text (1.8), CAPTCHA (1.4, 1.5) |
 | 2 Frames | missing title (2.1) | generic title (2.2) | title relevance against actual frame content |
-| 3 Colours | nothing | text that refers to colour/shape (3.1) | contrast measurement 3.2 (4.5:1 text, 3:1 large text) and 3.3 (3:1 UI components and graphics): compute from rendered colours; use a contrast tool or the browser devtools |
+| 3 Colours | nothing statically; `--probes` measures text contrast on plain backgrounds (3.2) | text that refers to colour/shape (3.1) | text over images or gradients (3.2), UI components and graphics (3.3): measure on a screenshot or in the browser devtools |
 | 4 Multimedia | autoplay with sound and no controls (4.10) | presence of caption / description tracks (4.3, 4.5), media identification (4.7), custom players (4.11, 4.13) | relevance of transcripts, captions, audio description (4.2, 4.4, 4.6); RAWeb 4.14 to 4.18 |
 | 5 Tables | layout table using th/caption/scope (5.8) | table without th (5.6 or layout?), scope/headers association (5.7), complex table summary (5.1), caption (5.4) | data vs layout decision, linearised reading order (5.3), relevance of summary and caption (5.2, 5.5) |
 | 6 Links | link without accessible name (6.2), aria-label not containing visible text (6.1.5 RAWeb) | generic link text (6.1.1), image links (6.1.2), identical names with different targets (6.1.6 RAWeb) | whether the link context makes a generic link explicit |
@@ -41,10 +48,36 @@ Status vocabulary used by the scanner:
 
 ## Rendering helpers (`render_page.js`, needs Node and Playwright)
 
-* `node scripts/render_page.js URL > page.html` then scan it: client-rendered content, cookie banners, injected ARIA.
-* `--tab-order` prints the sequence of focused elements and their outline style: evidence for 12.8 (order), 12.9 (loops)
-  and 10.7 (outline removed), and a list of what is reachable by keyboard for 7.3.
+* `node scripts/render_page.js URL > page.html` then scan it: client-rendered content, injected ARIA, CSS-hidden
+  elements marked. `--click "#accept"` clicks a cookie banner first; `--storage-state state.json` loads a logged-in
+  session saved with Playwright; `--raw` leaves the DOM untouched.
+* `--probes --out p01/` measures what the scanner cannot, and writes `probes.json` plus three screenshots
+  (`references/browser-probes.md` explains each block):
+
+  | Probe | Criteria | How far to trust it |
+  |---|---|---|
+  | contrast of every visible text against its resolved background | 3.2 | a ratio below the threshold on a plain background is a non-conformity; text over an image or gradient is listed as unresolved: measure on a screenshot |
+  | focus indicator at every Tab stop (styles before and after focus) | 10.7, 12.8 | "no visible change" is to verify on screen (a parent may show the focus); an element focused while invisible is a strong 12.8 / 10.7 signal |
+  | horizontal scroll at 320 px wide, with the widest elements | 10.11 | a scroll of more than a few pixels is a non-conformity unless the content is a data table, a map or a similar two-dimensional exception |
+  | 200 % zoom: horizontal scroll and clipped text | 10.4 | clipped text is to verify on `zoom-200.png` |
+  | WCAG text-spacing override: newly clipped text | 10.12 | to verify on `text-spacing.png` |
+  | computed names of controls, field labels, images, landmarks, headings | 1.1, 6.2, 7.1, 9.1, 9.2, 11.1, 11.9 | same value as the scanner, but on the rendered page |
+
+  A probe sees one state of the page at one size. Menus, dialogs, tabs and error messages need their own run after
+  the interaction (`--click`), or the manual pass.
+* `--tab-order` prints the sequence of focused elements, their outline style and whether anything changed on focus:
+  evidence for 12.8 (order), 12.9 (loops) and 10.7, and a list of what is reachable by keyboard for 7.3.
 * `--zoom 200 --screenshot zoom.png` and `--mobile --screenshot m.png`: evidence for 10.4, 10.11 and 13.9.
+
+## Downloadable documents (`pdf_check.py`, criterion 13.3)
+
+* `python3 scripts/pdf_check.py --links page.html --base URL` downloads every PDF the page links to and reads its
+  structure: tagged or not, document language, title, fonts (none means an image-only scan), headings, figures with
+  and without alternative, bookmarks, form fields.
+* Untagged or image-only → not accessible: 13.3 is NC unless an accessible alternative is offered next to the link.
+  Tagged → necessary, not sufficient: reading order, heading levels, alternatives and tables still need a PDF checker
+  (PAC, Acrobat) and a screen reader. Never write "the PDF is accessible" from this check alone.
+* Other office formats (docx, odt, xlsx, pptx) are listed, not inspected.
 * Contrast: `python3 scripts/contrast.py FG BG [--size px --bold]` gives the ratio and the 3.2 / 3.3 / 10.7 verdicts;
   `--css file.css` lists the pairs a stylesheet declares (a pair with only one colour declared depends on inheritance:
   read the computed colours in the browser or through Playwright before deciding). The scanner itself does not measure contrast.

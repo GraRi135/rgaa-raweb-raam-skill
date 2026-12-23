@@ -2,7 +2,8 @@
 
 Read this first when resuming development. It records what exists, why it is the way it is, and what is still open.
 Everything below was built in one long Claude Code session on branch `claude/vigilant-ritchie-xmvt2a` (GitHub:
-GraRi135/rgaa-raweb-raam-skill). Merge or rebase that branch as you see fit; nothing is on `main` yet unless you merged it.
+GraRi135/rgaa-raweb-raam-skill). `main` holds the state up to the repository rename; the NVDA pass and version 0.2.0
+(see CHANGELOG.md) are on the branch until you merge it.
 
 ## What this repository is
 
@@ -21,7 +22,9 @@ or tests with disabled users. Rates it computes are provisional while criteria r
 ## Layout
 
 ```
-.claude-plugin/plugin.json, marketplace.json   plugin metadata (name rgaa-raweb-audit, version 0.1.0)
+.claude-plugin/plugin.json, marketplace.json   plugin metadata (name rgaa-raweb-audit, version 0.2.0)
+CHANGELOG.md                                  what changed per version; bump plugin.json with it
+tests/, .github/workflows/ci.yml              stdlib unittest suite on fictional fixtures; run by GitHub Actions
 README.md / README.fr.md                      full English and full French README (keep them in sync, section by section)
 NOTICE.md, LICENSE                            MIT for our code; third-party data licences listed in NOTICE.md
 docs/                                         quick-start, web-audit-walkthrough, android-audit-walkthrough, statements,
@@ -33,7 +36,7 @@ skills/rgaa-raweb-audit/
   SKILL.md                                    the instructions Claude follows (description must stay <= 1024 chars)
   references/*.md                             audit-method, report-templates, raweb-vs-rgaa, automation-map,
                                               sip-simplified-audit, sip-audit-corpus, raam-mobile, raam-criteria-index,
-                                              criteria-index, browser-probes, report-builder
+                                              criteria-index, browser-probes, report-builder, screen-reader-nvda
   references/data/*.json                      criteria/tests/methodology/glossaries for the three standards,
                                               sip-report-wording-fr.json, SOURCES.json, NOTICE.md
   scripts/                                    see "Tools" below
@@ -47,13 +50,14 @@ skills/rgaa-raweb-audit/
 | Script | Purpose | Typical call |
 |---|---|---|
 | `criteria.py` | query the bundled data | `show 9.2 --standard raweb --tests`, `list`, `search`, `glossary`, `topics`, `diff` |
-| `scan_html.py` | static pre-check of an HTML file, RAWeb or RGAA numbering; emits FAIL / REVIEW / INFO with a CSS `selector` per finding | `scan_html.py page.html --standard raweb [--json]` |
+| `scan_html.py` | static pre-check of an HTML file, RAWeb or RGAA numbering; emits FAIL / REVIEW / INFO with a CSS `selector` per finding; treats `data-a11y-hidden` elements (marked by render_page.js) as hidden | `scan_html.py page.html --standard raweb [--json]` |
 | `audit_grid.py` | create / fill / compute an audit grid (C, NC, NA, NT); rate = C / (C + NC); site-level rules | `new --standard raweb --pages-file pages.json`, `set`, `compute` |
 | `contrast.py` | WCAG contrast ratio and 3.2 / 3.3 / 10.7 verdicts | `contrast.py "#767676" "#ffffff" --size 14` |
-| `render_page.js` (Node + Playwright) | rendered DOM, `--tab-order`, `--zoom`, `--mobile`, `--screenshot`, `--annotate findings.json --out shots` (element outlined + markup badge), `--print report.html --pdf out.pdf` (tagged A4 PDF) | |
-| `build_report.py` | `bootstrap` findings from a scan; `build findings.annotated.json --grid grille.csv --out rapport.html --pdf rapport.pdf --lang fr` → one self-contained accessible HTML (SIP outline, embedded screenshots) | |
+| `render_page.js` (Node + Playwright; probe code in `probes.js`) | rendered DOM with CSS-hidden elements marked (`--raw` to skip), `--probes --out dir` (contrast, focus indicator, reflow 320 px, zoom 200 %, text spacing → probes.json + screenshots), `--click SEL`, `--storage-state state.json`, `--tab-order`, `--zoom`, `--mobile`, `--screenshot`, `--annotate findings.json --out shots`, `--print report.html --pdf out.pdf` (tagged A4 PDF) | |
+| `pdf_check.py` | structural check of PDF files for 13.3: tagged, /Lang, title, image-only, headings, figure alternatives | `pdf_check.py doc.pdf`, `--links page.html --base URL`, `--json` |
+| `build_report.py` | `bootstrap` findings from a scan (+ `--probes probes.json`; identical findings on several pages are merged into one with all pages; `--fail-only`); `build findings.annotated.json --grid grille.csv --out rapport.html --pdf rapport.pdf --lang fr` → one self-contained accessible HTML (SIP outline, NC findings as cards, `to-verify` as a table, SIP recommendation and "why" texts inserted from sip-report-wording-fr.json, `--no-guidance`) | |
 | `android_audit.py` | `devices`, `capture` (uiautomator dump + screenshot via adb), `analyse` (RAAM mapping), `font-scale`, `rotate`, `talkback`, `compare`, `walk`, `annotate` | needs adb and a device/emulator |
-| `nvda_capture.js` (Node, Windows, Guidepup + Playwright) | drives the real NVDA: linear reading, element lists, per-finding announcements, in Chrome by default (Firefox and Edge optional); `check` self-test; `--mock` for pipeline tests only | `node nvda_capture.js --findings findings.json --out nvda/` |
+| `nvda_capture.js` (Node, Windows, Guidepup + Playwright) | drives the real NVDA: enters the browser window first (NVDA+T title check, Alt+Escape switching, safe click, browse-mode reset), then linear reading, element lists, per-finding announcements, in Chrome by default (Firefox and Edge optional); `check` self-test; `--mock` for pipeline tests only | `node nvda_capture.js --findings findings.json --out nvda/` |
 | `nvda_review.py` | reviews the captures, flags suspicious announcements per criterion, `--apply` writes `nvda` evidence into findings.json, prints grid statuses to consider | `python3 nvda_review.py nvda/ --findings findings.json --apply` |
 | `refresh_data.py` | rebuild `references/data/*.json` from the upstream GitHub repos (network) | see docs/updating-data.md |
 
@@ -73,11 +77,15 @@ Findings file schema and per-finding options (`selector`, `badge`, `caption`, `s
 - Reports: French for Luxembourg/France official documents, SIP full-audit outline ("Constats sur le site"),
   statuses C/NC/NA/NT, non-interference criteria, provisional rate while NT remain, aid-not-audit notice on top.
   Illustrated reports: single self-contained HTML + PDF, cropped element screenshot with a devtools-style markup badge,
-  neutral, no cover page.
+  neutral, no cover page. Design since 0.2.0 (owner asked for a cleaner look): system fonts, one accent colour, a
+  summary scoreboard (rate, status pill, four counts with a proportion bar), light tables, one card per
+  non-conformity with status / priority pills, colour never the only carrier of information.
 - Sources: the first mention of a standard, law, body or dataset in each documentation file is a link, and the main
   files end with a "Sources" section (English URLs in English files, French in README.fr.md). Keep both in sync.
 - Commit messages: plain, descriptive; the branch is pushed with `git push -u origin <branch>`.
-- Validate before committing: `claude plugin validate .` (one harmless warning: no icon file).
+- Validate before committing: `claude plugin validate .` (one harmless warning: no icon file) and
+  `python3 -m unittest discover -s tests` (36 tests; the 3 rendered-page tests need Node + Playwright, 2 are skipped
+  until real NVDA / Android captures exist in `tests/fixtures/real-captures/`).
 
 ## The explainer page (explainer/index.html)
 
@@ -130,12 +138,18 @@ report structure and the "test first what fails most" guidance; headline figures
 
 - Independent reviews of the explainer content, the documentation and the scripts were applied (commits 6e0f9c8,
   8b9a4b6 and later). Known scanner limits that remain by design: an audit grid must not carry extra columns after
-  the page columns; pass `--standard` for partial grids; inline `<svg>` without `aria-hidden` is reported under 1.1.5
-  even inside a named control; the 9.2.1 "menu not in nav" check fires on any list of three links outside `<main>`;
+  the page columns; pass `--standard` for partial grids; the 9.2.1 "menu not in nav" check fires on any list of three links outside `<main>`;
   `contrast.py --css` does not parse `hsl()`, `var()` or `url(...) #fff`; the Android 5.2 focusable check relies on
   uiautomator's `focusable` flag and the 2.2 contrast estimate is approximate.
+- Measured on the two real-site trials (30 Nov 2026): scanner FAILs matched only 2 of 40 final NC cells on ADEM and
+  17 of its 19 FAILs were false alarms, 15 of them one CSS-hidden SVG sprite. 0.2.0 answers that with the hidden
+  marking, the probes and pdf_check; the trials have not been re-run since (the workspace is gone, the owner has the
+  zips). Probes see one state of one page: menus, dialogs and error states still need `--click` runs or a person.
+  Topics 14 to 17 (23 RAWeb criteria: documentation, support, editing tools) still have no tooling; a questionnaire
+  for the organisation was proposed, not built.
 - NVDA pass (`nvda_capture.js`, `nvda_review.py`, `references/screen-reader-nvda.md`): built and tested end to end in
-  `--mock` mode on Linux only; the real-NVDA path (Guidepup API: start/next/nextHeading/perform/lastSpokenPhrase/
+  `--mock` mode on Linux only. The browser-entry routine added in 0.2.0 mirrors `@guidepup/playwright`'s
+  `navigateNVDAtoWebContent`; before it the capture would most likely have read the terminal. The real-NVDA path (Guidepup API: start/next/nextHeading/perform/lastSpokenPhrase/
   itemText, keyboard commands reportCurrentFocus, readLine, moveToNextFormField…) has NOT yet run on a Windows PC.
   First real run, in the audit folder: `npm install @guidepup/guidepup@0.40.0 playwright`, then
   `npx @guidepup/setup install` (downloads Guidepup's own NVDA build 2026.3 into %LOCALAPPDATA%\guidepup; no separate
@@ -143,6 +157,7 @@ report structure and the "test first what fails most" guidance; headline figures
   (Chrome by default); fix phrase parsing in nvda_review.py VOCAB against the real transcripts. The script resolves
   the two packages from the current folder first, then from its own folder.
   Counting rule decided with the owner: NC under NVDA is definitive, C stays provisional until JAWS and VoiceOver.
+  After a real run, copy one capture to `tests/fixtures/real-captures/nvda/` so the suite covers it.
 - Android test on a real APK: the cloud session cannot run adb or an emulator. Plan: run the audit from the owner's
   PC (Claude Code locally, or Remote Control from the Claude desktop app), with the emulator running and adb on PATH;
   `android_audit.py capture` per screen, then `analyse`, `font-scale`, `rotate`, `talkback`, `annotate`,

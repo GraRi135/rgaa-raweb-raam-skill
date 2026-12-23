@@ -24,7 +24,7 @@ Limits: static analysis of the delivered HTML only (no rendering, no contrast, n
 
 ## 1.1 [A] Does each image conveying information have a text alternative?
 - **FAIL** (test 1.1.1) line 23: `<img src="/img/logo-commune.png" width="120">` Image without alt (and no aria-label/aria-labelledby/title): NC under 1.1 if it conveys information, under 1.2 if decorative (needs alt="").
-- **FAIL** (test 1.1.5) line 36: `<svg width="16" height="16" viewbox="0 0 16 16">` <svg> is neither role="img" with a name (if informative, 1.1.5) nor aria-hidden="true" (if decorative, 1.2.4) (inside a link/button: the parent must then carry the name).
+- **FAIL** (test 1.1.5) line 36: `<svg width="16" height="16" viewbox="0 0 16 16">` <svg> is neither role="img" with a name (if informative, 1.1.5) nor aria-hidden="true" (if decorative, 1.2.4) (inside a link/button that has no other name).
 
 ## 1.2 [A] Is every decorative image, without a caption, correctly ignored by assistive technologies?
 - **INFO** (test 1.2.1) line 31: `<img src="/img/flag-en.svg" alt>` alt="": treated as decorative. Confirm it conveys no information (otherwise NC 1.1).

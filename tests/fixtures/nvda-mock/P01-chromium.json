@@ -1,0 +1,436 @@
+{
+ "page": "P01",
+ "title": "",
+ "url": "input-index.html (fictional commune of Fiktivbuerg)",
+ "browser": "chromium",
+ "browserVersion": "159.0.8154.112",
+ "screenReader": "mock (accessibility tree, not NVDA)",
+ "screenReaderVersion": "mock",
+ "date": "2026-12-23T00:00:00.000Z",
+ "lang": "fr",
+ "mock": true,
+ "linear": [
+  {
+   "i": 1,
+   "spoken": "lien",
+   "item": ""
+  },
+  {
+   "i": 2,
+   "spoken": "graphique",
+   "item": ""
+  },
+  {
+   "i": 3,
+   "spoken": "liste",
+   "item": ""
+  },
+  {
+   "i": 4,
+   "spoken": "",
+   "item": ""
+  },
+  {
+   "i": 5,
+   "spoken": "lien Accueil",
+   "item": "Accueil"
+  },
+  {
+   "i": 6,
+   "spoken": "",
+   "item": ""
+  },
+  {
+   "i": 7,
+   "spoken": "lien La commune",
+   "item": "La commune"
+  },
+  {
+   "i": 8,
+   "spoken": "",
+   "item": ""
+  },
+  {
+   "i": 9,
+   "spoken": "lien Démarches",
+   "item": "Démarches"
+  },
+  {
+   "i": 10,
+   "spoken": "",
+   "item": ""
+  },
+  {
+   "i": 11,
+   "spoken": "lien Actualités",
+   "item": "Actualités"
+  },
+  {
+   "i": 12,
+   "spoken": "",
+   "item": ""
+  },
+  {
+   "i": 13,
+   "spoken": "lien Contact",
+   "item": "Contact"
+  },
+  {
+   "i": 14,
+   "spoken": "",
+   "item": ""
+  },
+  {
+   "i": 15,
+   "spoken": "lien English version",
+   "item": "English version"
+  },
+  {
+   "i": 16,
+   "spoken": "searchbox Rechercher sur le site",
+   "item": "Rechercher sur le site"
+  },
+  {
+   "i": 17,
+   "spoken": "bouton",
+   "item": ""
+  },
+  {
+   "i": 18,
+   "spoken": "graphique",
+   "item": ""
+  },
+  {
+   "i": 19,
+   "spoken": "graphique hero_banner_final_v2.jpg",
+   "item": "hero_banner_final_v2.jpg"
+  },
+  {
+   "i": 20,
+   "spoken": "titre niveau 1 Bienvenue à Fiktivbuerg",
+   "item": "Bienvenue à Fiktivbuerg"
+  },
+  {
+   "i": 21,
+   "spoken": "paragraph La commune de Fiktivbuerg vous souhaite la bienvenue sur son site officiel. Retrouvez ici toutes les informations utiles sur la vie communale, les services et les démarches administratives.",
+   "item": "La commune de Fiktivbuerg vous souhaite la bienvenue sur son site officiel. Retrouvez ici toutes les informations utiles sur la vie communale, les services et les démarches administratives."
+  },
+  {
+   "i": 22,
+   "spoken": "titre niveau 3 Actualités",
+   "item": "Actualités"
+  },
+  {
+   "i": 23,
+   "spoken": "Fermeture exceptionnelle de la mairie le 15 août.",
+   "item": "Fermeture exceptionnelle de la mairie le 15 août."
+  },
+  {
+   "i": 24,
+   "spoken": "tableau",
+   "item": ""
+  },
+  {
+   "i": 25,
+   "spoken": "rowgroup",
+   "item": ""
+  },
+  {
+   "i": 26,
+   "spoken": "row image Nouveau parc de jeux Le nouveau parc de jeux du quartier Nord est ouvert. En savoir plus image Collecte des déchets Le calendrier 2025 est disponible. En savoir plus",
+   "item": "image Nouveau parc de jeux Le nouveau parc de jeux du quartier Nord est ouvert. En savoir plus image Collecte des déchets Le calendrier 2025 est disponible. En savoir plus"
+  },
+  {
+   "i": 27,
+   "spoken": "cell image Nouveau parc de jeux Le nouveau parc de jeux du quartier Nord est ouvert. En savoir plus",
+   "item": "image Nouveau parc de jeux Le nouveau parc de jeux du quartier Nord est ouvert. En savoir plus"
+  },
+  {
+   "i": 28,
+   "spoken": "graphique image",
+   "item": "image"
+  },
+  {
+   "i": 29,
+   "spoken": "Nouveau parc de jeux Le nouveau parc de jeux du quartier Nord est ouvert.",
+   "item": "Nouveau parc de jeux Le nouveau parc de jeux du quartier Nord est ouvert."
+  },
+  {
+   "i": 30,
+   "spoken": "lien En savoir plus",
+   "item": "En savoir plus"
+  },
+  {
+   "i": 31,
+   "spoken": "cell image Collecte des déchets Le calendrier 2025 est disponible. En savoir plus",
+   "item": "image Collecte des déchets Le calendrier 2025 est disponible. En savoir plus"
+  },
+  {
+   "i": 32,
+   "spoken": "graphique image",
+   "item": "image"
+  },
+  {
+   "i": 33,
+   "spoken": "Collecte des déchets Le calendrier 2025 est disponible.",
+   "item": "Collecte des déchets Le calendrier 2025 est disponible."
+  },
+  {
+   "i": 34,
+   "spoken": "lien En savoir plus",
+   "item": "En savoir plus"
+  },
+  {
+   "i": 35,
+   "spoken": "paragraph",
+   "item": ""
+  },
+  {
+   "i": 36,
+   "spoken": "Pour consulter l'ensemble des actualités,",
+   "item": "Pour consulter l'ensemble des actualités,"
+  },
+  {
+   "i": 37,
+   "spoken": "lien cliquez ici",
+   "item": "cliquez ici"
+  },
+  {
+   "i": 38,
+   "spoken": ".",
+   "item": "."
+  },
+  {
+   "i": 39,
+   "spoken": "paragraph Horaires d'ouverture",
+   "item": "Horaires d'ouverture"
+  },
+  {
+   "i": 40,
+   "spoken": "tableau",
+   "item": ""
+  }
+ ],
+ "lists": {
+  "headings": [
+   {
+    "spoken": "titre niveau 1 Bienvenue à Fiktivbuerg",
+    "item": "Bienvenue à Fiktivbuerg"
+   },
+   {
+    "spoken": "titre niveau 3 Actualités",
+    "item": "Actualités"
+   },
+   {
+    "spoken": "titre niveau 2 Démarches en ligne",
+    "item": "Démarches en ligne"
+   },
+   {
+    "spoken": "titre niveau 2 Newsletter",
+    "item": "Newsletter"
+   },
+   {
+    "spoken": "pas de suivant",
+    "item": ""
+   }
+  ],
+  "links": [
+   {
+    "spoken": "lien",
+    "item": ""
+   },
+   {
+    "spoken": "lien Accueil",
+    "item": "Accueil"
+   },
+   {
+    "spoken": "lien La commune",
+    "item": "La commune"
+   },
+   {
+    "spoken": "lien Démarches",
+    "item": "Démarches"
+   },
+   {
+    "spoken": "lien Actualités",
+    "item": "Actualités"
+   },
+   {
+    "spoken": "lien Contact",
+    "item": "Contact"
+   },
+   {
+    "spoken": "lien English version",
+    "item": "English version"
+   },
+   {
+    "spoken": "lien En savoir plus",
+    "item": "En savoir plus"
+   }
+  ],
+  "landmarks": [
+   {
+    "spoken": "pas de suivant",
+    "item": ""
+   }
+  ],
+  "formFields": [
+   {
+    "spoken": "bouton",
+    "item": ""
+   },
+   {
+    "spoken": "édition Votre nom",
+    "item": "Votre nom"
+   },
+   {
+    "spoken": "édition Votre adresse e-mail",
+    "item": "Votre adresse e-mail"
+   },
+   {
+    "spoken": "édition Date de naissance",
+    "item": "Date de naissance"
+   },
+   {
+    "spoken": "bouton radio Français",
+    "item": "Français"
+   },
+   {
+    "spoken": "bouton radio Deutsch",
+    "item": "Deutsch"
+   },
+   {
+    "spoken": "bouton radio Lëtzebuergesch",
+    "item": "Lëtzebuergesch"
+   },
+   {
+    "spoken": "case à cocher Culture",
+    "item": "Culture"
+   },
+   {
+    "spoken": "case à cocher Sport",
+    "item": "Sport"
+   },
+   {
+    "spoken": "liste déroulante",
+    "item": ""
+   },
+   {
+    "spoken": "bouton",
+    "item": ""
+   },
+   {
+    "spoken": "pas de suivant",
+    "item": ""
+   }
+  ],
+  "graphics": [
+   {
+    "spoken": "graphique",
+    "item": ""
+   }
+  ],
+  "tables": [
+   {
+    "spoken": "tableau",
+    "item": ""
+   }
+  ],
+  "lists": [
+   {
+    "spoken": "liste",
+    "item": ""
+   },
+   {
+    "spoken": "pas de suivant",
+    "item": ""
+   }
+  ]
+ },
+ "findings": [
+  {
+   "id": "F001",
+   "criterion": "1.1",
+   "test": "1.1.1",
+   "selector": ".topbar > a[href=\"/\"] > img",
+   "expect": null,
+   "visible": true,
+   "tag": "img",
+   "focusable": false,
+   "onFocus": "img",
+   "lineRead": "liste",
+   "verdict": "to read"
+  },
+  {
+   "id": "F002",
+   "criterion": "1.1",
+   "test": "1.1.5",
+   "selector": ".topbar form button[type=\"submit\"]",
+   "expect": null,
+   "visible": true,
+   "tag": "button",
+   "focusable": true,
+   "onFocus": "button",
+   "lineRead": "liste",
+   "verdict": "to read"
+  },
+  {
+   "id": "F003",
+   "criterion": "1.3",
+   "test": "1.3.1",
+   "selector": "#contenu > img",
+   "expect": null,
+   "visible": true,
+   "tag": "img",
+   "focusable": false,
+   "onFocus": "img",
+   "lineRead": "liste",
+   "verdict": "to read"
+  },
+  {
+   "id": "F004",
+   "criterion": "2.1",
+   "test": "2.1.1",
+   "selector": "#contenu > iframe",
+   "expect": null,
+   "visible": true,
+   "tag": "iframe",
+   "focusable": true,
+   "onFocus": "iframe",
+   "lineRead": "liste",
+   "verdict": "to read"
+  },
+  {
+   "id": "F005",
+   "criterion": "4.10",
+   "test": "4.10.1",
+   "selector": "#contenu > video",
+   "expect": null,
+   "visible": true,
+   "tag": "video",
+   "focusable": false,
+   "onFocus": "video",
+   "lineRead": "liste",
+   "verdict": "to read"
+  },
+  {
+   "id": "F006",
+   "criterion": "5.6",
+   "test": "5.6.1",
+   "selector": "#horaires",
+   "expect": null,
+   "visible": true,
+   "tag": "table",
+   "focusable": false,
+   "onFocus": "table JourMatinAprès-midi Lundi - Vendredi8h00 - 12h0013h00 - 17h00 Samedi9h00",
+   "lineRead": "liste",
+   "verdict": "to read"
+  }
+ ],
+ "notes": [],
+ "entry": {
+  "windowTitle": "mock",
+  "windowSwitches": 0
+ },
+ "top": "lien"
+}

@@ -18,12 +18,22 @@
 
 ```bash
 claude plugin validate .
-cd skills/rgaa-raweb-audit
-python3 scripts/scan_html.py evals/audit-homepage-raweb/files/index.html --json > /dev/null
-python3 scripts/audit_grid.py compute evals/compute-rate-declaration-rgaa/files/grille-audit.csv | head
-python3 scripts/android_audit.py analyse evals/audit-android-screen-raam/files/capture/accueil > /dev/null
-python3 scripts/criteria.py show 9.2 --standard raweb --tests > /dev/null
+python3 -m unittest discover -s tests -v
 ```
+
+The test suite (`tests/test_tools.py`, standard library only) runs every tool on fictional fixtures: the scanner on a
+well-built page (no FAIL allowed) and on a page of planted defects, the grid rules on edge cases, the report builder
+(merging across pages, the built report scanned by the scanner itself), the PDF checker, the NVDA review on a mock
+capture, the Android analyser on the example capture, and the bundled data counts. The rendered-page tests are
+skipped when Node and Playwright are not installed. GitHub Actions runs the same command on every push
+(`.github/workflows/ci.yml`).
+
+When you add a check to the scanner, add a case to `tests/fixtures/defect-page.html` and make sure
+`tests/fixtures/good-page.html` still produces no FAIL: a false alarm costs an auditor more time than a miss.
+Real NVDA or Android captures of fictional or of your own pages can be dropped in
+`tests/fixtures/real-captures/` (see its README): the suite then checks them too.
+
+Add a line to `CHANGELOG.md` and bump `version` in `.claude-plugin/plugin.json` for anything users will notice.
 
 Running the evals costs real model calls: `claude plugin eval . --allow-tools Write,Edit,Bash --scaffold` from the
 skill folder runs every case with and without the skill.

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr-LU">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Contact - Commune de Fiktivbuerg</title>
+<style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)} a:focus{outline:2px solid #005}</style></head>
+<body>
+<a class="sr-only" href="#main">Aller au contenu</a>
+<header role="banner"><a href="/"><img src="logo.svg" alt="Commune de Fiktivbuerg, accueil"></a>
+<nav aria-label="Menu principal"><ul><li><a href="/">Accueil</a></li><li><a href="/demarches" aria-current="page">Démarches</a></li><li><a href="/contact">Contact</a></li></ul></nav>
+<form role="search" action="/recherche"><label for="q">Rechercher</label><input id="q" name="q" type="search"><button type="submit"><svg aria-hidden="true" focusable="false" width="16" height="16"><path d="M1 1h14v14H1z"/></svg><span class="sr-only">Lancer la recherche</span></button></form>
+</header>
+<main id="main">
+<h1>Contact</h1>
+<p>Écrivez-nous. Le terme <span lang="lb">Gemeng</span> désigne la commune. <abbr title="Luxembourg">LU</abbr></p>
+<h2>Formulaire</h2>
+<form action="/contact" method="post">
+<p>Tous les champs marqués d'un astérisque sont obligatoires.</p>
+<div><label for="nom">Nom *</label><input id="nom" name="nom" type="text" autocomplete="family-name" required aria-required="true"></div>
+<div><label for="mail">E-mail * (format : nom@domaine.lu)</label><input id="mail" name="mail" type="email" autocomplete="email" required></div>
+<div><label>Message <textarea name="msg" rows="4"></textarea></label></div>
+<fieldset><legend>Préférence de réponse</legend>
+<label><input type="radio" name="pref" value="mail"> Par e-mail</label>
+<label><input type="radio" name="pref" value="tel"> Par téléphone</label></fieldset>
+<input type="hidden" name="csrf" value="x">
+<button type="submit">Envoyer le message</button>
+<button type="button" aria-label="Fermer la fenêtre"><svg aria-hidden="true" focusable="false" width="12" height="12"><path d="M0 0L12 12"/></svg></button>
+</form>
+<h2>Horaires</h2>
+<table><caption>Horaires d'ouverture de la mairie</caption>
+<thead><tr><th scope="col">Jour</th><th scope="col">Matin</th><th scope="col">Après-midi</th></tr></thead>
+<tbody><tr><th scope="row">Lundi</th><td>8 h - 12 h</td><td>13 h - 17 h</td></tr></tbody></table>
+<h2>Plan</h2>
+<iframe src="https://map.example/embed" title="Plan d'accès à la mairie (carte interactive)"></iframe>
+<figure role="figure" aria-label="Façade de la mairie"><img src="mairie.jpg" alt="Façade de la mairie avec son horloge"><figcaption>Façade de la mairie</figcaption></figure>
+<img src="deco.png" alt="" role="presentation">
+<p><a href="/docs/reglement.pdf">Règlement communal (PDF, 2 Mo)</a> <a href="https://guichet.lu" target="_blank" rel="noopener">Guichet.lu (nouvelle fenêtre)</a></p>
+<ul><li>Un</li><li>Deux</li></ul>
+<div role="tablist" aria-label="Sections"><button role="tab" aria-selected="true" aria-controls="p1" id="t1">Infos</button><button role="tab" aria-selected="false" aria-controls="p2" id="t2" tabindex="-1">Accès</button></div>
+<div role="tabpanel" id="p1" aria-labelledby="t1" tabindex="0"><p>Texte</p></div><div role="tabpanel" id="p2" aria-labelledby="t2" hidden><p>Texte 2</p></div>
+</main>
+<footer role="contentinfo"><ul><li><a href="/mentions">Mentions légales</a></li><li><a href="/accessibilite">Accessibilité : partiellement conforme</a></li><li><a href="/plan">Plan du site</a></li></ul></footer>
+</body></html>

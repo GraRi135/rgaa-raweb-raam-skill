@@ -1,10 +1,37 @@
-# In-page probes for browser sessions
+# Probes on the rendered page
 
-Short JavaScript snippets that return JSON evidence for RGAA / RAWeb criteria. They run anywhere a page can
-execute script: Claude in Chrome's `javascript_tool`, Playwright `page.evaluate` (`render_page.js` style),
-the browser devtools console, or a bookmarklet. Each returns a plain object; keep the result as evidence and quote
-elements from it in the report. They complement `scan_html.py`: the scanner reads markup, these read the
-**rendered** page (computed styles, real focus order, computed names).
+The scanner reads markup. The probes read the **rendered** page: computed styles, real focus order, computed names.
+
+## With a shell: one command
+
+```bash
+node scripts/render_page.js URL --probes --out p01/        # --click "#accept" for a cookie banner, --storage-state for a login
+python3 scripts/build_report.py bootstrap p01.scan.json --url URL --page P01 --probes p01/probes.json > findings.json
+```
+
+`p01/probes.json` holds:
+
+| Block | Content | Criteria |
+|---|---|---|
+| `summary` | lang, title, landmarks, headings, first links, language changes | 8.3, 8.5, 9.1, 9.2, 12.7, 8.7 |
+| `images` | every image, SVG and canvas with alt, names, visibility and size | 1.1 to 1.3 |
+| `controls`, `fields` | computed accessible name of links, buttons and widgets; label source of each field | 6.2, 7.1, 11.1, 11.9 |
+| `contrast` | `measured`, `belowThreshold` (selector, text, colours, ratio, needed), `unresolved` (text over an image or gradient) | 3.2 |
+| `focus` | `stops`, `order` (each Tab stop with selector and whether a visible change occurred), `noVisibleIndicator`, `notVisibleWhenFocused` | 10.7, 12.8, 7.3 |
+| `reflow320` | viewport, overflow in pixels, `offenders` (widest elements), screenshot `reflow-320.png` | 10.11 |
+| `zoom200` | horizontal scroll and `clipped` text at half the viewport width, screenshot `zoom-200.png` | 10.4 |
+| `textSpacing` | text clipped only once the WCAG spacing values are applied, screenshot `text-spacing.png` | 10.12 |
+| `widgets` | dialogs, live regions, expanded or popup controls | 7.1, 7.4, 7.5 |
+
+`bootstrap --probes` turns the measured blocks into findings: contrast below the threshold and a horizontal scroll at
+320 px as NC, the others as `to-verify`. Read `automation-map.md` for how far each one can be trusted. The code of the
+probes is `scripts/probes.js`.
+
+## Without a shell: the same probes as snippets
+
+Short JavaScript snippets that return JSON evidence. They run anywhere a page can execute script: Claude in Chrome's
+`javascript_tool`, the browser devtools console, or a bookmarklet. Each returns a plain object; keep the result as
+evidence and quote elements from it in the report.
 
 Always wrap in `JSON.stringify(...)` when the tool returns strings.
 

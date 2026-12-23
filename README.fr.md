@@ -19,13 +19,14 @@ et formulation des rapports), et les outils suivants :
 | Script | Rôle |
 |---|---|
 | `scripts/criteria.py` | consulter critères, tests, méthodologie de test, glossaire ; comparer RAWeb et RGAA |
-| `scripts/scan_html.py` | pré-vérification statique d'une page HTML ou d'une URL, constats rattachés aux critères et tests |
+| `scripts/scan_html.py` | pré-vérification statique d'une page HTML ou d'une URL, constats rattachés aux critères et tests ; ignore les contenus masqués par les feuilles de style lorsqu'on lui donne le DOM rendu |
 | `scripts/audit_grid.py` | créer une grille pages × critères, remplir les statuts, calculer le taux et l'état de conformité selon les règles officielles |
 | `scripts/contrast.py` | rapports de contraste avec les seuils RGAA/RAWeb (textes, composants, focus), à partir de couleurs ou d'une feuille de style |
 | `scripts/android_audit.py` | écrans d'applications Android via adb (appareil ou émulateur) : hiérarchie de vues, capture d'écran, texte à 200 %, orientation, TalkBack ; constats rattachés au RAAM 1.1 |
 | `scripts/nvda_capture.js`, `scripts/nvda_review.py` | pilotent le vrai lecteur d'écran NVDA sur chaque page (Windows, Chrome via Guidepup ; Firefox et Edge en option), enregistrent ce qu'il annonce et en font des preuves dans les constats et le rapport |
-| `scripts/build_report.py` | fichier de constats → un rapport HTML accessible en un seul fichier avec captures annotées intégrées, et un PDF A4, dans l'ordre des rapports du SIP |
-| `scripts/render_page.js` | optionnel : rendu d'une URL avec Playwright (applications monopage, ordre de tabulation, zoom, captures mobiles) ; `--annotate` entoure l'élément de chaque constat et découpe une capture ; `--print` produit le PDF |
+| `scripts/build_report.py` | résultats du scanner et des sondes → fichier de constats (un constat par défaut, pages listées) → un rapport HTML accessible en un seul fichier avec captures annotées intégrées, et un PDF A4 balisé, dans l'ordre des rapports du SIP, avec les recommandations et explications du SIP insérées |
+| `scripts/render_page.js` | optionnel : rendu d'une URL avec Playwright (applications monopage, bandeau cookies, session connectée) ; `--probes` mesure les contrastes, la visibilité du focus, la redistribution à 320 px, le zoom à 200 % et l'espacement du texte ; `--annotate` entoure l'élément de chaque constat et découpe une capture ; `--print` produit le PDF |
+| `scripts/pdf_check.py` | documents PDF en téléchargement (critère 13.3) : balisé ou non, langue, titre, numérisations en image, pour un fichier, une URL ou tous les documents liés depuis une page |
 | `scripts/refresh_data.py` | régénérer les données embarquées depuis les dépôts GitHub officiels |
 
 ## Important : une aide, pas un audit
@@ -113,7 +114,7 @@ restent « non testés » tant qu'une personne ne les a pas passés.
 * [Déclarations d'accessibilité](docs/statements.md) : obligations en France et au Luxembourg, calcul du taux à partir d'une grille.
 * [Comment la compétence a été évaluée](docs/evaluation.md) : cas de test, résultats avec et sans la compétence, calibrage sur 228 audits réels du SIP, faiblesses connues.
 * [Mettre à jour les données embarquées](docs/updating-data.md) quand un référentiel change.
-* [Contribuer](docs/contributing.md).
+* [Contribuer](docs/contributing.md) et le [journal des modifications](CHANGELOG.md).
 * [Exemples](examples/README.md) : entrées fictives et rapports produits par Claude à partir d'elles.
 * [Page de sensibilisation](explainer/README.md) : une page unique, hébergeable partout, en français et en anglais, qui explique douze règles d'accessibilité avec des simulations, des exercices illustrés et un quiz, pour les personnes qui ne connaissent pas les règles.
 
@@ -133,6 +134,7 @@ skills/rgaa-raweb-audit/
 │   └── data/                 critères + tests + méthodologie + glossaires en JSON (voir NOTICE.md)
 ├── scripts/                  les outils ci-dessus (Python 3 standard ; render_page.js demande Node + Playwright)
 └── evals/                    cas de test (compatibles `claude plugin eval`)
+tests/                        tests de non-régression des outils sur des données fictives (python3 -m unittest discover -s tests)
 ```
 
 ## Licence

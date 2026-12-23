@@ -34,8 +34,10 @@ All scripts live in `skills/rgaa-raweb-audit/scripts/` and print `--help`.
 cd skills/rgaa-raweb-audit
 python3 scripts/criteria.py show 11.10 --tests --methodology          # a criterion, its tests, how to test
 python3 scripts/scan_html.py https://example.lu/ --standard raweb     # static pre-check of a page
-node scripts/render_page.js https://example.lu/ > home.html            # rendered DOM for single-page apps
+node scripts/render_page.js https://example.lu/ > home.html            # rendered DOM, CSS-hidden content marked
 python3 scripts/scan_html.py home.html --json > home.scan.json
+node scripts/render_page.js https://example.lu/ --probes --out home/   # measured contrast, focus, reflow, zoom
+python3 scripts/pdf_check.py --links home.html --base https://example.lu/   # the PDF files the page links to
 python3 scripts/contrast.py "#767676" "#ffffff" --size 14             # 4.54:1, passes 4.5:1
 python3 scripts/audit_grid.py new --standard raweb --pages "Home=https://example.lu/,Contact=https://example.lu/contact" --out grid.csv
 python3 scripts/audit_grid.py set grid.csv --page Home 1.1=NC 8.3=NC 9.2=C --default NA

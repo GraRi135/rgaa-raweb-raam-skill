@@ -10,7 +10,8 @@ Read this file when the user is on Windows with NVDA, or asks how to get screen-
 ## What it does and does not do
 
 * `nvda_capture.js` starts NVDA (through Guidepup, an MIT screen-reader automation library), opens each page of the
-  sample in Chrome (Firefox and Edge on request with `--browser`), and records:
+  sample in Chrome (Firefox and Edge on request with `--browser`), **moves NVDA into the page** (see below), and
+  records:
   1. the linear reading from the top of the document ("next" item by item, like a user discovering the page);
   2. the element lists NVDA exposes: headings, links, landmarks, form fields, graphics, tables, lists;
   3. for every finding of the page that has a `selector`, what NVDA announces when the element receives the focus
@@ -23,6 +24,23 @@ Read this file when the user is on Windows with NVDA, or asks how to get screen-
   future scenario file. It does not run JAWS, VoiceOver or TalkBack.
 * It runs on Windows only. `--mock` runs anywhere and feeds the pipeline with phrases derived from the accessibility
   tree; the output is labelled "mock, not evidence" everywhere and must never be presented as screen-reader testing.
+
+## How NVDA gets into the page
+
+NVDA reads the window that has the operating-system focus. Right after the browser is launched from a terminal, that
+is usually still the terminal, and a capture taken then would record the terminal. Before reading, the script
+therefore does what Guidepup's own Playwright integration does:
+
+1. asks NVDA for the title of the active window (NVDA+T) and compares it with the page title and the browser name;
+2. if another window is in front, switches windows with Alt+Escape and asks again, up to ten times;
+3. brings the page's tab to the front and clicks an empty spot of the page (a point that holds no link, control or
+   media, so nothing is activated);
+4. resets browse mode (Tab, NVDA+Space twice, Escape), clears the speech log and jumps to the top (Ctrl+Home).
+
+If the browser cannot be brought to the front, the capture stops with a message instead of recording the wrong
+window: close or minimise other windows and run again. The capture file records the entry (`entry.windowTitle`,
+`entry.windowSwitches`). Between the element lists and before each per-finding check the script leaves focus mode
+again, because focusing a form field switches NVDA to focus mode, in which the quick-navigation keys type letters.
 
 ## Setup on the Windows PC (once)
 
@@ -111,3 +129,15 @@ captured, and that JAWS, VoiceOver and TalkBack were not run (unless they were, 
   transcripts are comparable between machines. "NVDA is not installed" at start means step 3 was not run in the
   folder where Guidepup is installed.
 * The linear reading stops when the same phrase repeats or at `--max-items`; very long pages need a higher cap.
+* "The browser window could not be brought to the front (NVDA reports the window …)": another window kept the
+  focus through ten window switches. Close or minimise the other windows, click the browser once, run again.
+* A transcript that starts with the terminal's content, or with the browser's toolbar, means NVDA was not in the
+  page: check `entry` in the capture file and report it, with the transcript, so the routine can be adjusted.
+
+## After the first real run
+
+The pass was developed without access to a Windows machine: the pipeline is tested with `--mock`, the NVDA commands
+are the ones Guidepup documents, and nothing more can be claimed until a real capture exists. After a successful
+run, copy one capture (`nvda/P01-chrome.json`, of a fictional or of your own page) into
+`tests/fixtures/real-captures/nvda/` of the repository: the test suite then checks it, and the phrase patterns of
+`nvda_review.py` can be tuned against what NVDA really says.

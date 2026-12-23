@@ -9,11 +9,12 @@ with some context) or `android_audit.py annotate` (apps: crop of the screen arou
 
 ```bash
 S=skills/rgaa-raweb-audit/scripts
-node $S/render_page.js https://x.lu/ > p01.html                              # rendered DOM (or fetch the HTML otherwise)
+node $S/render_page.js https://x.lu/ > p01.html                              # rendered DOM, CSS-hidden elements marked
 python3 $S/scan_html.py p01.html --json > p01.scan.json
-python3 $S/build_report.py bootstrap p01.scan.json --url https://x.lu/ --page P01 --title Accueil > findings.json
-python3 $S/build_report.py bootstrap p02.scan.json --url https://x.lu/contact --page P02 --title Contact --append findings.json > f2.json && mv f2.json findings.json
-# edit findings.json: keep real non-conformities, set status, write problem / impact / fix / priority, add findings the scanner cannot see
+node $S/render_page.js https://x.lu/ --probes --out p01/                     # measured contrast, focus, reflow, zoom
+python3 $S/build_report.py bootstrap p01.scan.json --url https://x.lu/ --page P01 --title Accueil --probes p01/probes.json > findings.json
+python3 $S/build_report.py bootstrap p02.scan.json --url https://x.lu/contact --page P02 --title Contact --probes p02/probes.json --append findings.json > f2.json && mv f2.json findings.json
+# edit findings.json: confirm or delete each entry, write problem / impact / fix / priority, add findings no tool can see
 node $S/render_page.js --annotate findings.json --out shots/                 # writes findings.annotated.json with screenshot paths
 python3 $S/build_report.py build findings.annotated.json --grid grille.csv --out rapport.html --pdf rapport.pdf --lang fr
 ```
@@ -21,10 +22,22 @@ python3 $S/build_report.py build findings.annotated.json --grid grille.csv --out
 For an app: `android_audit.py annotate android-audit/accueil/ --out shots/` writes `shots/findings.json` (RAAM
 findings with cropped screenshots) that `build_report.py build` consumes after you complete the texts.
 
-`bootstrap` is a starting point: it copies every FAIL and REVIEW line with its selector. The auditor (you) decides
-which stay as non-conformities, deletes the rest, and writes the problem, impact and fix in the language of the
-report. Findings that no scanner produces (keyboard behaviour, screen-reader rendering, relevance of an alt) are
-added by hand with a selector so they can be illustrated too.
+`bootstrap` is a starting point. It copies every FAIL as `"status": "NC"` and every REVIEW as `"to-verify"`, with
+its selector, and adds the measured probe results (`--probes`). **The same defect on several pages is one finding**:
+when a later page reports the same test on the same selector (a header, a footer, a shared component), bootstrap
+adds the page to the existing finding's `pages` instead of creating a duplicate; stderr says how many were merged.
+`--fail-only` leaves the points to verify out.
+
+The auditor (you) then decides which entries stay as non-conformities, resolves or deletes each `to-verify`, and
+writes the problem, impact and fix in the language of the report. Findings that no tool produces (keyboard
+behaviour, screen-reader rendering, relevance of an alt) are added by hand with a selector so they can be
+illustrated too.
+
+What you do not need to write: for French reports on RAWeb or RGAA, `build` inserts the SIP's own texts from
+`data/sip-report-wording-fr.json`: the recommendation of each topic under its heading and, under each criterion, a
+"Pourquoi c'est important" paragraph (who is affected and the expected technique). Keep `impact` for what is
+specific to this element on this page ("the search cannot be submitted"), not for the general explanation.
+`--no-guidance` leaves these texts out.
 
 ## findings.json
 
@@ -63,6 +76,10 @@ added by hand with a selector so they can be illustrated too.
 ```
 
 `summary.rate`, `status` and `counts` are filled from `--grid` when omitted. `status` is `full`, `partial` or `none`.
+A finding's `status` decides where it goes: `NC` (or empty) becomes a card in the annex; `to-verify` goes to a
+compact table in the last section, so an unfinished file still builds a readable report. `priority` colours the
+card: `bloquant`, `majeur`, `mineur` (or blocking / major / minor). A `fix` that is only markup is shown as a code
+block. A blank line in a text field starts a new paragraph.
 Findings are grouped by topic and criterion in the annex; criterion titles and levels come from the bundled data of
 `standard`, so only the id is needed. Screenshot paths are relative to the findings file. In any text field, backticks
 become `<code>` and a line that starts with `{lang=en}` is wrapped in `<span lang="en">`: use it for the English
@@ -71,12 +88,18 @@ around the element, default 60 or `--margin`) can be set per finding.
 
 ## What the report contains
 
-Notice (aid, not an audit) · 1 Summary (level, rate marked provisional when NT remain, status, counts) · 2 Scope and
-method (sample table with links, statement check, test environment) · 3 Results (per-page table from the grid)
-· 4 Opinion (text and the most blocking families) · 5 Technical annex by topic and criterion, one block per finding
-(pages, element, problem, impact, fix, priority, annotated screenshot with alt text and caption) · 6 Criteria not
-tested and how to test them. Headings, landmarks, a skip link, table captions and scopes, image alternatives and a
-print stylesheet are built in: the report itself passes the structural criteria it audits.
+Header (title, standard, site, date, auditor) · notice (aid, not an audit) · 1 Summary: the rate as a large figure
+marked provisional when NT remain, the status, the four counts with a proportion bar, the level, your text ·
+2 Scope and method (sample table with links, statement check, test environment) · 3 Results per page (table from
+the grid, with a bar per rate) · 4 Opinion (text and the most blocking families) · 5 Technical annex by topic and
+criterion: SIP recommendation, criterion title and level, SIP explanation, then one card per non-conformity (status,
+priority, pages, element, problem, impact, fix, screen-reader evidence, annotated screenshot with alt text and
+caption) · 6 Still to verify and to test (criteria not tested and how to test them; the `to-verify` table).
+
+The design is plain on purpose: system fonts, one accent colour, status colours that never carry information alone
+(every figure and pill has its label), no cover page. Headings, landmarks, a skip link, table captions and scopes,
+image alternatives, contrast and a print stylesheet are built in: the report passes `scan_html.py` with no FAIL and
+prints to a tagged PDF with bookmarks.
 
 ## Limits
 

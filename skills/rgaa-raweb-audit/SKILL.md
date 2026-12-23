@@ -3,14 +3,14 @@ name: rgaa-raweb-audit
 license: MIT for scripts and instructions; bundled reference data under CC-BY 3.0 LU (RAWeb, RAAM), Licence Ouverte 2.0 (RGAA) and MIT (SIP report wording), see references/data/NOTICE.md
 description: >-
   Audit websites, pages, HTML and front-end code against RGAA 4.1.2 (France) and RAWeb 1.1 (Luxembourg), the
-  public-sector web accessibility standards built on WCAG 2.1 and EN 301 549, and mobile apps against RAAM 1.1
-  (Luxembourg) with an adb Android collector. Looks up criteria, tests and procedures; runs static pre-checks
-  mapped to criterion numbers; computes the compliance rate and status from an audit grid with the official
-  rules; writes audit reports and accessibility statements (déclaration d'accessibilité). Use it whenever a
+  public-sector web accessibility standards built on WCAG 2.1 and EN 301 549, and Android apps against RAAM 1.1
+  (Luxembourg) through adb. Looks up criteria, tests and procedures; runs static and rendered-page checks
+  mapped to criterion numbers (contrast, focus, reflow, PDF); computes the compliance rate and status from an
+  audit grid with the official rules; writes audit reports and accessibility statements. Use it when a
   request mentions RGAA, RAWeb, RAAM, SIP, EN 301 549, "audit d'accessibilité", "taux de conformité",
   "déclaration d'accessibilité", "non-conformité", criterion numbers like "critère 1.1", an accessibility audit
-  or statement for a .lu / .gouv.fr / .fr public site, an Android or iOS app (TalkBack, VoiceOver, adb,
-  emulator), or a review of pages or components for accessibility in France or Luxembourg, even if the user
+  or statement for a .lu / .gouv.fr / .fr public site, a mobile app (TalkBack, adb, emulator; iOS: guided
+  manual pass), or a review of pages or components for accessibility in France or Luxembourg, even if the user
   only says "accessibilité", "a11y audit" or "is this WCAG compliant".
 ---
 
@@ -24,7 +24,7 @@ in those numbers, so every finding you report must carry a criterion id, and ide
 
 ## What this skill is not
 
-It is an aid. Its scripts see only the delivered HTML or an Android view hierarchy, its heuristics can be wrong
+It is an aid. Its scripts see the delivered HTML, the page as a browser renders it, or an Android view hierarchy; its heuristics can be wrong
 in both directions, and your judgement on a criterion can be mistaken even with the test wording in front of
 you. It does not replace a conformity audit by a trained auditor on the full sample with the assistive
 technologies of the baseline, nor testing with real users. Say this in every deliverable: rates are
@@ -53,10 +53,16 @@ data set: `references/raweb-vs-rgaa.md` explains the differences.
 1. Scope: standard, sample, test environment, exemptions. Read `references/audit-method.md` sections 1 to 3 and build the
    sample from the mandatory page list; ask for URLs or HTML of the missing mandatory pages instead of guessing.
 2. Create the grid: `python3 scripts/audit_grid.py new --standard raweb --pages "Home=URL,Contact=URL,..." --out grid.csv`.
-3. For each page, gather evidence: `python3 scripts/scan_html.py <file-or-url> [--standard rgaa] [--render]`. Keep
-   the output. Then do the manual pass with `python3 scripts/criteria.py show <id> --tests --methodology` for every
-   applicable criterion you are unsure about. The scanner's FAIL lines are non-conformities once you have checked the
-   element is visible and in scope; its REVIEW lines are your to-do list; its INFO lines tell you what is applicable.
+3. For each page, gather evidence, in this order when Node and Playwright are available:
+   `node scripts/render_page.js URL > p01.html` (the DOM a browser builds, with elements hidden by CSS marked so the
+   scanner ignores them; `--click "#accept"` passes a cookie banner, `--storage-state state.json` a login), then
+   `python3 scripts/scan_html.py p01.html --json > p01.scan.json`, then
+   `node scripts/render_page.js URL --probes --out p01/` (measured contrast, focus visibility at each Tab stop,
+   reflow at 320 px, 200 % zoom, text spacing, with screenshots), and `python3 scripts/pdf_check.py --links p01.html
+   --base URL` when the page links to documents. Without Node, scan the file or URL directly and say the page was
+   not rendered. Then do the manual pass with `python3 scripts/criteria.py show <id> --tests --methodology` for
+   every applicable criterion you are unsure about. FAIL lines and measured probe results are non-conformities once
+   you have checked the element is in scope; REVIEW lines are your to-do list; INFO lines tell you what applies.
 4. Fill the grid with C / NC / NA per page. Use NT for anything you could not test (screen reader, keyboard, contrast,
    zoom when you have no browser) and say so. Leaving NT in the final grid makes the rate provisional. On a Windows
    PC with NVDA, run the screen-reader pass (`nvda_capture.js` then `nvda_review.py --apply`,
@@ -65,10 +71,12 @@ data set: `references/raweb-vs-rgaa.md` explains the differences.
 5. Compute: `python3 scripts/audit_grid.py compute grid.csv [--process "Name=Page A,Page B"]`. Never hand-count.
 6. Write the report with `references/report-templates.md`, then the statement if asked. When the client wants a
    document to circulate (web agency, management, publication), produce the illustrated version: build
-   `findings.json` (`build_report.py bootstrap` from the scan files, then your own findings and texts), annotate
+   `findings.json` (`build_report.py bootstrap` per page from the scan and probe files; a defect of the shared
+   template becomes one finding that lists its pages), add your own findings and texts, annotate
    (`render_page.js --annotate`: each finding gets a clipped screenshot with the element outlined and its markup),
-   and `build_report.py build ... --pdf` for a single HTML file and an A4 PDF in the SIP's order
-   (`references/report-builder.md`).
+   and `build_report.py build ... --pdf` for a single HTML file and a tagged A4 PDF in the SIP's order. The builder
+   inserts the SIP's recommendation per topic and its "why it matters" text per criterion, so write only what is
+   specific to the finding: problem, impact on this page, fix (`references/report-builder.md`).
 
 ### B. Review one page, a component or a code snippet (deliverable: findings list)
 
@@ -158,22 +166,27 @@ RGAA: accessibilite.numerique.gouv.fr/methode/criteres-et-tests/).
 | Glossary term | `python3 scripts/criteria.py glossary "accessible name"` |
 | RAWeb vs RGAA | `python3 scripts/criteria.py diff` |
 | Static pre-check of a page | `python3 scripts/scan_html.py page.html` or a URL; `--render` for client-rendered apps; `--json` to keep evidence |
-| Rendered DOM, tab order, zoom, mobile | `node scripts/render_page.js URL [--tab-order] [--zoom 200 --screenshot z.png] [--mobile]` (needs Playwright) |
+| Rendered DOM (hidden elements marked) | `node scripts/render_page.js URL > page.html` (needs Playwright); `--click "SEL"` for a cookie banner, `--storage-state state.json` for a logged-in session, `--raw` for the untouched DOM |
+| Measured checks on the rendered page | `node scripts/render_page.js URL --probes --out p01/` → `probes.json` + screenshots: contrast (3.2), focus indicator and tab order (10.7, 12.8), reflow at 320 px (10.11), 200 % zoom (10.4), text spacing (10.12), names, labels, landmarks |
+| Tab order, zoom, mobile, screenshot | `node scripts/render_page.js URL --tab-order`, `--zoom 200 --screenshot z.png`, `--mobile` |
+| Downloadable PDF files (13.3) | `python3 scripts/pdf_check.py file.pdf` or a URL; `--links page.html --base URL` checks every document a page links to: tagged or not, language, title, image-only scans |
 | New grid | `python3 scripts/audit_grid.py new --standard rgaa --pages "Accueil=URL,Contact=URL" --out grille.csv` |
 | Fill a page's statuses | `python3 scripts/audit_grid.py set grille.csv --page Accueil 1.1=NC 1.2=C 8.3=NC --default NA` |
 | Rate and status | `python3 scripts/audit_grid.py compute grille.csv --process "Parcours=Étape 1,Étape 2"` (`--json`, `--lang fr`) |
 | Contrast ratio (3.2, 3.3, 10.7) | `python3 scripts/contrast.py "#9aa0a6" "#fff" --size 14`, `--css styles.css` to list declared pairs; thresholds applied for you |
 | Android app screen (RAAM) | `python3 scripts/android_audit.py capture --screen "Accueil" --out android-audit/`, then `analyse android-audit/accueil/`; `walk` for 200 % and landscape; `talkback on`, `font-scale 2.0`, `rotate landscape` |
 | RAAM criteria | `python3 scripts/criteria.py show 5.1 --standard raam --methodology` (iOS / Android procedure), `list --standard raam --topic 9` |
-| Findings file from a scan | `python3 scripts/build_report.py bootstrap p01.scan.json --url URL --page P01 --title Accueil > findings.json` (`--append` to add pages) |
+| Findings file from a scan | `python3 scripts/build_report.py bootstrap p01.scan.json --url URL --page P01 --title Accueil --probes p01/probes.json > findings.json`; next pages with `--append findings.json` (identical findings are merged, pages listed); `--fail-only` to leave out the points to verify |
 | Annotated screenshots (web) | `node scripts/render_page.js --annotate findings.json --out shots/` → `findings.annotated.json` |
 | Annotated screenshots (Android) | `python3 scripts/android_audit.py annotate android-audit/accueil/ --out shots/` → `shots/findings.json` |
 | Real screen reader (NVDA, Windows) | `node scripts/nvda_capture.js check`, then `node scripts/nvda_capture.js --findings findings.json --out nvda/` (Chrome; `--browser firefox,edge` optional), then `python3 scripts/nvda_review.py nvda/ --findings findings.json --apply` (`--mock` exists for pipeline tests only) |
-| Illustrated report, HTML + PDF | `python3 scripts/build_report.py build findings.annotated.json --grid grille.csv --out rapport.html --pdf rapport.pdf --lang fr` |
+| Illustrated report, HTML + PDF | `python3 scripts/build_report.py build findings.annotated.json --grid grille.csv --out rapport.html --pdf rapport.pdf --lang fr` (NC findings as cards, `to-verify` findings as a table, SIP wording inserted; `--no-guidance` to leave it out) |
 | Refresh data from upstream | `python3 scripts/refresh_data.py` |
 
-`references/automation-map.md` says, criterion by criterion, what the scanner can decide and what needs a browser,
-a keyboard or a screen reader. Read it before trusting a FAIL or before telling a client something is compliant.
+`references/automation-map.md` says, criterion by criterion, what the scanner and the probes can decide and what
+needs a keyboard or a screen reader. Read it before trusting a FAIL or before telling a client something is
+compliant. A probe measures one state of one page at one size: a contrast below the threshold or a horizontal scroll
+at 320 px is a non-conformity; "no visible focus change" and "clipped text" are to verify on the screenshot.
 
 ## Writing the deliverable
 
@@ -198,10 +211,11 @@ are present, use both when you can, and in any case:
 
 * Read structure with the browser's page-reading tool (accessible names and roles) and `get_page_text`; take
   screenshots only for visual checks (focus indicator, contrast, 200 % zoom, reflow at a narrow width).
-* Where a JavaScript tool exists (Claude in Chrome's `javascript_tool`, or Playwright), run the probes in
-  `references/browser-probes.md`: landmarks and headings, images, link and button names, form labels, focus log,
-  low-contrast text, dialogs and live regions. Quote their output as evidence. Probe 9 returns the rendered DOM: when a
-  shell is also available, save it and run `scan_html.py` on it (this is the only way to scan authenticated pages).
+* With a shell and Playwright, `render_page.js --probes` runs every probe in one go. In a browser session only
+  (Claude in Chrome's `javascript_tool`), paste the probes of `references/browser-probes.md` one by one: landmarks
+  and headings, images, link and button names, form labels, focus log, low-contrast text, dialogs and live regions.
+  Quote their output as evidence. Probe 9 returns the rendered DOM: when a shell is also available, save it and run
+  `scan_html.py` on it (for pages behind a login the browser holds, this is the way to scan them).
 * Keyboard: with the computer tool press Tab, Shift+Tab, Enter, Space and Escape through menus, dialogs and
   forms; screenshot after each Tab on the first pass. That is evidence for 7.3, 10.7, 12.8, 12.9 and 12.11.
 * Forms: submit empty and with wrong formats, then read the page again: 11.10 and 11.11 need the error state.
@@ -234,9 +248,9 @@ already do (contrast, rate, lookup, scanning).
 * `references/audit-method.md` — sample, exemptions, test environment, statuses, rate, deliverables, common auditor errors.
 * `references/report-templates.md` — finding format, report outline, RGAA and RAWeb statement templates.
 * `references/raweb-vs-rgaa.md` — the 30 RAWeb-only criteria, changed tests, legal and method differences.
-* `references/automation-map.md` — what `scan_html.py`, `render_page.js` and `contrast.py` can and cannot establish.
+* `references/automation-map.md` — what `scan_html.py`, `render_page.js --probes`, `pdf_check.py` and `contrast.py` can and cannot establish.
 * `references/sip-simplified-audit.md` — the SIP simplified method (53-criterion shortlist, preconditions, report structure) and how SIP auditors phrase findings.
-* `references/browser-probes.md` — JavaScript probes for browser sessions and Playwright: structure, images, names, labels, focus log, contrast, dialogs, DOM export.
+* `references/browser-probes.md` — what `render_page.js --probes` measures and how to read `probes.json`; the same probes as snippets for browser sessions without a shell.
 * `references/screen-reader-nvda.md` — the NVDA pass: setup, what it records, how to read transcripts, counting rule.
 * `references/report-builder.md` — the findings.json schema and the scan → annotate → build workflow for illustrated HTML / PDF reports.
 * `references/sip-audit-corpus.md` — numbers and patterns from 228 published SIP audits: rates and levels, statement compliance, the most frequent findings mapped to criteria, typical samples, the full-audit report outline and real "constats" wording.

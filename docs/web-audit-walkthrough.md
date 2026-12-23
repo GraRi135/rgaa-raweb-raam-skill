@@ -18,13 +18,17 @@ with the French term auditors use.
 
 ## What Claude does
 
-1. Fetches or renders each page (Playwright for client-rendered sites) and runs the static scanner. Output per page:
-   FAIL lines (markup that violates a test), REVIEW lines (needs a human decision), INFO lines (what is applicable).
+1. Renders each page in a headless browser (Playwright), marks what style sheets hide, and runs the scanner on
+   that rendered DOM. Output per page: FAIL lines (markup that violates a test), REVIEW lines (needs a human
+   decision), INFO lines (what is applicable). A cookie banner can be clicked away and a saved login reused.
 2. Looks up the wording and procedure of every criterion it is about to cite.
-3. Runs keyboard probes in a headless browser (tab order, focus outline) and contrast measurements on declared
-   colours.
-4. Fills the grid page by page with C / NC / NA / NT, computes the rate, and writes the report with findings quoted
-   element by element, the way the SIP writes its "Constats sur le site".
+3. Measures the rendered page with `render_page.js --probes`: contrast of every text on a plain background, what
+   changes when each element receives the keyboard focus, horizontal scrolling at 320 px, clipped text at 200 % zoom
+   and with wider text spacing. Screenshots are kept as evidence.
+4. Checks the PDF files the pages link to (`pdf_check.py`): untagged or scanned documents are not accessible.
+5. Fills the grid page by page with C / NC / NA / NT, computes the rate, and writes the report with findings quoted
+   element by element, the way the SIP writes its "Constats sur le site". A defect of the shared template is
+   written once, with the list of pages it appears on.
 
 ## What you must do
 
@@ -37,10 +41,15 @@ with the French term auditors use.
   `nvda_review.py` turns it into evidence (see `skills/rgaa-raweb-audit/references/screen-reader-nvda.md`); a failure
   under NVDA makes the criterion NC, a success stays "C under NVDA, JAWS and VoiceOver to confirm". Fill the grid
   after that pass and recompute with `audit_grid.py compute`.
-* **Check the FAIL lines against the live page.** The scanner reads markup; an element hidden by CSS, injected after
-  load, or inside exempt content changes the verdict. Spot-check at least the findings you will put first.
-* **Check the contrast figures.** Computed-style measurements miss text over images and gradients; the report flags
-  those as unresolved. Measure them with a contrast analyser on a screenshot.
+* **Check the FAIL lines against the live page.** On the rendered DOM the scanner skips what CSS hides, but content
+  inside a closed menu that opens later, or inside exempt content, still changes the verdict. Spot-check at least
+  the findings you will put first.
+* **Check the measurements.** Contrast measurements miss text over images and gradients; the report flags those as
+  unresolved: measure them with a contrast analyser on a screenshot. "No visible focus change" and "clipped text"
+  are signals to confirm on the screenshot, and each probe sees one state of the page: open the menus, dialogs and
+  error messages yourself.
+* **Check the PDF verdicts.** "Tagged" is necessary, not sufficient: reading order, headings and alternatives need a
+  PDF checker such as PAC and a screen reader.
 * **Own the rate.** A rate with NT criteria is provisional, and the report says so. Only after the AT pass, and your
   review of the REVIEW items, is it the audit's rate.
 
