@@ -52,7 +52,10 @@ async function launch(pw) {
 function contextOptions(extra) {
   const o = Object.assign({ viewport: { width: WIDTH, height: HEIGHT } }, extra || {});
   const state = opt('--storage-state', null);
-  if (state) o.storageState = state;
+  if (state) {
+    if (!require('fs').existsSync(state)) { console.error(`--storage-state: file not found: ${state} (save one with Playwright: context.storageState({ path: 'state.json' }) after logging in)`); process.exit(2); }
+    o.storageState = state;
+  }
   return o;
 }
 // Load a page and apply the --click preparation (cookie banner, menu).

@@ -26,6 +26,7 @@ method, what 228 published SIP audits show (most frequent findings, report struc
 | `scripts/build_report.py` | scan and probe results → findings file (one finding per defect, pages listed) → one accessible HTML report with annotated screenshots embedded, and a tagged A4 PDF, in the SIP's report order, with the SIP's recommendation and explanation texts inserted |
 | `scripts/render_page.js` | optional: render a URL with Playwright (SPA support, cookie banner, logged-in session); `--probes` measures contrast, focus visibility, reflow at 320 px, 200 % zoom and text spacing; `--annotate` outlines each finding's element and clips a screenshot; `--print` makes the PDF |
 | `scripts/pdf_check.py` | downloadable PDF files (criterion 13.3): tagged or not, language, title, image-only scans, for a file, a URL or every document a page links to |
+| `scripts/questionnaire.py` | questionnaire to send to the organisation for the 23 RAWeb criteria about documentation, editing tools, support services and real-time communication (topics 14 to 17), which no page analysis can decide |
 | `scripts/refresh_data.py` | regenerate the bundled data from the upstream GitHub repositories |
 
 ## Important: an aid, not an audit

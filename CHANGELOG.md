@@ -12,6 +12,9 @@ All notable changes to the plugin. Dates are ISO 8601. The plugin is an aid, not
 - `pdf_check.py`: structural check of downloadable PDF files for criterion 13.3 (tagged, language, title,
   image-only scans, headings, figure alternatives), for files, URLs, or every document a page links to.
 - `build_report.py bootstrap --probes` turns probe measurements into findings; `--fail-only`.
+- `questionnaire.py`: questionnaire for the organisation, in French or English, for the 23 RAWeb criteria of topics
+  14 to 17 (documentation, editing tools, support services, real-time communication), with a screening question
+  per topic, the evidence to attach and the mapping of answers to statuses.
 - Automated tests (`tests/`, standard library) and a GitHub Actions workflow.
 
 ### Changed
@@ -31,6 +34,9 @@ All notable changes to the plugin. Dates are ISO 8601. The plugin is an aid, not
 - The skill description no longer suggests an iOS collector: iOS remains a guided manual pass.
 
 ### Fixed
+- `android_audit.py` said the content of a web view is evaluated with the web criteria (RAWeb). RAAM 1.1 says web
+  views under the publisher's responsibility conform to RAAM like the other screens; the message, the eval check
+  and the walkthrough now say so (found by the eval re-run).
 - `nvda_capture.js`: per-finding checks were skipped when a finding's `url` was a relative file name.
 
 ### Not verified

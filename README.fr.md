@@ -27,6 +27,7 @@ et formulation des rapports), et les outils suivants :
 | `scripts/build_report.py` | résultats du scanner et des sondes → fichier de constats (un constat par défaut, pages listées) → un rapport HTML accessible en un seul fichier avec captures annotées intégrées, et un PDF A4 balisé, dans l'ordre des rapports du SIP, avec les recommandations et explications du SIP insérées |
 | `scripts/render_page.js` | optionnel : rendu d'une URL avec Playwright (applications monopage, bandeau cookies, session connectée) ; `--probes` mesure les contrastes, la visibilité du focus, la redistribution à 320 px, le zoom à 200 % et l'espacement du texte ; `--annotate` entoure l'élément de chaque constat et découpe une capture ; `--print` produit le PDF |
 | `scripts/pdf_check.py` | documents PDF en téléchargement (critère 13.3) : balisé ou non, langue, titre, numérisations en image, pour un fichier, une URL ou tous les documents liés depuis une page |
+| `scripts/questionnaire.py` | questionnaire à envoyer à l'organisme pour les 23 critères RAWeb portant sur la documentation, les outils d'édition, les services d'assistance et la communication en temps réel (thématiques 14 à 17), que l'analyse des pages ne permet pas d'évaluer |
 | `scripts/refresh_data.py` | régénérer les données embarquées depuis les dépôts GitHub officiels |
 
 ## Important : une aide, pas un audit

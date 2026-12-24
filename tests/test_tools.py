@@ -72,6 +72,20 @@ class Data(unittest.TestCase):
         self.assertTrue(ids <= known, ids - known)
 
 
+class Questionnaire(unittest.TestCase):
+    def test_covers_every_criterion_of_topics_14_to_17(self):
+        raweb = json.load(open(os.path.join(DATA, "raweb-1.1-fr.json"), encoding="utf-8"))
+        ids = [c["id"] for t in raweb["topics"] if t["number"] >= 14 for c in t["criteria"]]
+        self.assertEqual(len(ids), 23)
+        for lang in ("fr", "en"):
+            out = run("questionnaire.py", "--lang", lang).stdout
+            for cid in ids:
+                self.assertIn(f"### {cid} [", out, f"{cid} missing in {lang}")
+            self.assertEqual(out.count("### "), 23)
+        self.assertEqual(run("questionnaire.py", "--topics", "16").stdout.count("### "), 3)
+        self.assertEqual(run("questionnaire.py", "--topics", "3", check=False).returncode, 2)
+
+
 class Scanner(unittest.TestCase):
     def test_well_built_page_has_no_likely_non_conformity(self):
         r = scan(os.path.join(FIX, "good-page.html"))
@@ -327,6 +341,9 @@ class Android(unittest.TestCase):
         d = json.loads(run("android_audit.py", "analyse", os.path.join(EX, "android-screen-raam", "input-capture", "accueil"), "--json").stdout)
         ids = {f["criterion"] for f in d["findings"]}
         self.assertTrue({"5.1", "2.2", "9.2"} <= ids, ids)
+        # RAAM 1.1, note on web views: publisher content follows RAAM like the other screens, not the web standard
+        web = [f["message"] for f in d["findings"] if "WebView" in f["message"]]
+        self.assertTrue(web and all("conform to RAAM" in m and "RAWeb" not in m for m in web), web)
 
     def test_real_captures_when_present(self):
         dirs = [os.path.dirname(p) for p in glob.glob(os.path.join(FIX, "real-captures", "android", "*", "window_dump.xml"))]
@@ -369,6 +386,19 @@ class Rendered(unittest.TestCase):
             self.assertFalse(p["reflow320"]["horizontalScroll"], p["reflow320"])
             self.assertFalse(p["zoom200"]["horizontalScroll"])
             self.assertEqual(p["focus"]["noVisibleIndicator"], [])
+
+    def test_click_option_and_missing_storage_state(self):
+        with tempfile.TemporaryDirectory() as d:
+            page = os.path.join(d, "banner.html")
+            open(page, "w", encoding="utf-8").write(
+                '<!DOCTYPE html><html lang="fr"><head><title>Bandeau</title><style>.gone{display:none}</style></head><body>'
+                '<div id="cookies"><button id="accept" onclick="this.parentNode.className=\'gone\'">Accepter</button></div>'
+                '<main><h1>Titre</h1></main></body></html>')
+            self.assertNotIn("data-a11y-hidden", run("render_page.js", page).stdout)
+            self.assertIn('class="gone" data-a11y-hidden="css"', run("render_page.js", page, "--click", "#accept").stdout)
+            r = run("render_page.js", page, "--storage-state", os.path.join(d, "missing.json"), check=False)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("file not found", r.stderr)
 
     def test_tab_order(self):
         out = json.loads(run("render_page.js", os.path.join(FIX, "good-page.html"), "--tab-order").stdout)

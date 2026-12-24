@@ -41,6 +41,10 @@ with the French term auditors use.
   `nvda_review.py` turns it into evidence (see `skills/rgaa-raweb-audit/references/screen-reader-nvda.md`); a failure
   under NVDA makes the criterion NC, a success stays "C under NVDA, JAWS and VoiceOver to confirm". Fill the grid
   after that pass and recompute with `audit_grid.py compute`.
+* **Ask the organisation about topics 14 to 17.** Documentation, editing tools, support services and real-time
+  communication (23 RAWeb criteria) cannot be read off a page. `questionnaire.py --lang fr --out questionnaire.md`
+  writes the questions, the evidence to attach and how an answer maps to a status. An answer is a declaration:
+  check the evidence before recording C.
 * **Check the FAIL lines against the live page.** On the rendered DOM the scanner skips what CSS hides, but content
   inside a closed menu that opens later, or inside exempt content, still changes the verdict. Spot-check at least
   the findings you will put first.

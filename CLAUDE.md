@@ -59,6 +59,7 @@ skills/rgaa-raweb-audit/
 | `android_audit.py` | `devices`, `capture` (uiautomator dump + screenshot via adb), `analyse` (RAAM mapping), `font-scale`, `rotate`, `talkback`, `compare`, `walk`, `annotate` | needs adb and a device/emulator |
 | `nvda_capture.js` (Node, Windows, Guidepup + Playwright) | drives the real NVDA: enters the browser window first (NVDA+T title check, Alt+Escape switching, safe click, browse-mode reset), then linear reading, element lists, per-finding announcements, in Chrome by default (Firefox and Edge optional); `check` self-test; `--mock` for pipeline tests only | `node nvda_capture.js --findings findings.json --out nvda/` |
 | `nvda_review.py` | reviews the captures, flags suspicious announcements per criterion, `--apply` writes `nvda` evidence into findings.json, prints grid statuses to consider | `python3 nvda_review.py nvda/ --findings findings.json --apply` |
+| `questionnaire.py` | Markdown questionnaire for the organisation, RAWeb topics 14 to 17 (23 criteria): screening question per topic, plain question, evidence, status mapping; questions are our wording, titles come from the data | `questionnaire.py --lang fr --out questionnaire.md`, `--topics 14,16` |
 | `refresh_data.py` | rebuild `references/data/*.json` from the upstream GitHub repos (network) | see docs/updating-data.md |
 
 Findings file schema and per-finding options (`selector`, `badge`, `caption`, `screenshot_alt`, `click`, `hover`,
@@ -84,7 +85,7 @@ Findings file schema and per-finding options (`selector`, `badge`, `caption`, `s
   files end with a "Sources" section (English URLs in English files, French in README.fr.md). Keep both in sync.
 - Commit messages: plain, descriptive; the branch is pushed with `git push -u origin <branch>`.
 - Validate before committing: `claude plugin validate .` (one harmless warning: no icon file) and
-  `python3 -m unittest discover -s tests` (36 tests; the 3 rendered-page tests need Node + Playwright, 2 are skipped
+  `python3 -m unittest discover -s tests` (39 tests; the rendered-page tests need Node + Playwright, 2 are skipped
   until real NVDA / Android captures exist in `tests/fixtures/real-captures/`).
 
 ## The explainer page (explainer/index.html)
@@ -145,8 +146,8 @@ report structure and the "test first what fails most" guidance; headline figures
   17 of its 19 FAILs were false alarms, 15 of them one CSS-hidden SVG sprite. 0.2.0 answers that with the hidden
   marking, the probes and pdf_check; the trials have not been re-run since (the workspace is gone, the owner has the
   zips). Probes see one state of one page: menus, dialogs and error states still need `--click` runs or a person.
-  Topics 14 to 17 (23 RAWeb criteria: documentation, support, editing tools) still have no tooling; a questionnaire
-  for the organisation was proposed, not built.
+  Topics 14 to 17 (23 RAWeb criteria: documentation, editing tools, support, real-time communication) are covered
+  by `questionnaire.py` since 0.2.0: answers are declarations the auditor still has to verify.
 - NVDA pass (`nvda_capture.js`, `nvda_review.py`, `references/screen-reader-nvda.md`): built and tested end to end in
   `--mock` mode on Linux only. The browser-entry routine added in 0.2.0 mirrors `@guidepup/playwright`'s
   `navigateNVDAtoWebContent`; before it the capture would most likely have read the terminal. The real-NVDA path (Guidepup API: start/next/nextHeading/perform/lastSpokenPhrase/

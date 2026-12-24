@@ -67,7 +67,10 @@ data set: `references/raweb-vs-rgaa.md` explains the differences.
    zoom when you have no browser) and say so. Leaving NT in the final grid makes the rate provisional. On a Windows
    PC with NVDA, run the screen-reader pass (`nvda_capture.js` then `nvda_review.py --apply`,
    `references/screen-reader-nvda.md`): a failure under NVDA makes the criterion NC; a success is "C under NVDA,
-   JAWS and VoiceOver to confirm" and the rate stays provisional for it.
+   JAWS and VoiceOver to confirm" and the rate stays provisional for it. RAWeb topics 14 to 17 (documentation,
+   editing tools, support, real-time communication) cannot be read off a page: give the client
+   `python3 scripts/questionnaire.py --lang fr --out questionnaire.md`, and treat the answers as declarations to
+   verify, not as results.
 5. Compute: `python3 scripts/audit_grid.py compute grid.csv [--process "Name=Page A,Page B"]`. Never hand-count.
 6. Write the report with `references/report-templates.md`, then the statement if asked. When the client wants a
    document to circulate (web agency, management, publication), produce the illustrated version: build
@@ -181,6 +184,7 @@ RGAA: accessibilite.numerique.gouv.fr/methode/criteres-et-tests/).
 | Annotated screenshots (Android) | `python3 scripts/android_audit.py annotate android-audit/accueil/ --out shots/` → `shots/findings.json` |
 | Real screen reader (NVDA, Windows) | `node scripts/nvda_capture.js check`, then `node scripts/nvda_capture.js --findings findings.json --out nvda/` (Chrome; `--browser firefox,edge` optional), then `python3 scripts/nvda_review.py nvda/ --findings findings.json --apply` (`--mock` exists for pipeline tests only) |
 | Illustrated report, HTML + PDF | `python3 scripts/build_report.py build findings.annotated.json --grid grille.csv --out rapport.html --pdf rapport.pdf --lang fr` (NC findings as cards, `to-verify` findings as a table, SIP wording inserted; `--no-guidance` to leave it out) |
+| Questionnaire for RAWeb topics 14 to 17 | `python3 scripts/questionnaire.py --lang fr --out questionnaire.md` (`--topics 14,16`, `--lang en`): screening question per topic, question, evidence to attach and status mapping for the 23 criteria |
 | Refresh data from upstream | `python3 scripts/refresh_data.py` |
 
 `references/automation-map.md` says, criterion by criterion, what the scanner and the probes can decide and what

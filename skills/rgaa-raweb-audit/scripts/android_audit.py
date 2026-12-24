@@ -299,7 +299,7 @@ def analyse(capture_dir):
     # web views
     for n in nodes:
         if "WebView" in n.cls:
-            add("info", "0", "WebView present: its content is evaluated with the web criteria (RAWeb 1.1); the dump exposes little of it. Use scan_html.py on the page it loads and test with TalkBack.", n)
+            add("info", "0", "WebView present: web content under the publisher's responsibility must conform to RAAM like the other screens (third-party content may be exempt); the dump exposes little of it. Test it with TalkBack; its HTML can additionally be checked with scan_html.py.", n)
     # text contrast estimate from screenshot (2.2)
     png = os.path.join(capture_dir, "screen.png")
     if os.path.exists(png) and contrast_check:

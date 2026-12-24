@@ -98,7 +98,7 @@ Accessibility Suite", which provides TalkBack). The app under test installed and
      alternative; REVIEW 5.5 toggle states; REVIEW 9.1 hint used as label; REVIEW 10.2 hierarchy order differs from
      the visual order; REVIEW 2.2 estimated text contrast below 4.5:1 from the screenshot (dominant colours, to confirm
      with a contrast analyser);
-   * INFO: web views (scan their HTML with the web tools), small targets (recommendation only), and the list of
+   * INFO: web views (in scope under RAAM; their HTML can also be scanned with the web tools), small targets (recommendation only), and the list of
      criteria that only TalkBack or a keyboard can decide.
 4. `python3 scripts/android_audit.py walk --screen "Accueil" --out android-audit/` does step 2 three times, at font
    scale 1.0, 2.0 and in landscape, and compares the texts: truncation or loss at 200 % is evidence for 8.2,

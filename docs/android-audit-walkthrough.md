@@ -29,7 +29,7 @@ The SIP's samples have 6 to 10 screens.
      switch access); FAIL 9.2: form field with no label at all.
    * REVIEW: containers used as buttons without a role, images without or with an alternative, toggle states, hint
      used as label, reading order, estimated text contrast from the screenshot.
-   * INFO: web views (audit their HTML with the web tools), small touch targets (a recommendation, not a criterion),
+   * INFO: web views (in scope under RAAM; their HTML can also be checked with the web tools), small touch targets (a recommendation, not a criterion),
      and the list of criteria only TalkBack or a keyboard can decide.
 4. TalkBack pass: `android_audit.py talkback on`, then swipe right through the screen, use headings navigation,
    activate every control, submit forms with errors. Record what is announced: that is the evidence for names and
