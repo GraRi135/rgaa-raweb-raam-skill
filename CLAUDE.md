@@ -2,8 +2,8 @@
 
 Read this first when resuming development. It records what exists, why it is the way it is, and what is still open.
 Everything below was built in one long Claude Code session on branch `claude/vigilant-ritchie-xmvt2a` (GitHub:
-GraRi135/rgaa-raweb-raam-skill). `main` holds the state up to the repository rename; the NVDA pass and version 0.2.0
-(see CHANGELOG.md) are on the branch until you merge it.
+GraRi135/rgaa-raweb-raam-skill). The branch was merged into `main` on 24 December 2026: `main` holds version 0.2.0
+(see CHANGELOG.md). Later work goes on the branch first, then into `main` when the owner asks.
 
 ## What this repository is
 
@@ -128,7 +128,8 @@ report structure and the "test first what fails most" guidance; headline figures
 
 ## How to resume locally
 
-1. Clone, check out `claude/vigilant-ritchie-xmvt2a`, open Claude Code in the repo (this file loads automatically).
+1. Clone and open Claude Code in the repo (this file loads automatically). `main` holds 0.2.0; check out
+   `claude/vigilant-ritchie-xmvt2a` only for work done after the merge.
 2. Install the plugin for testing: `claude plugin marketplace add .` then `claude plugin install rgaa-raweb-audit`
    (or copy `skills/rgaa-raweb-audit` into `.claude/skills/`). Node + Playwright are needed for render_page.js;
    adb + an emulator or device for Android.
