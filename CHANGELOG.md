@@ -39,6 +39,10 @@ All notable changes to the plugin. Dates are ISO 8601. The plugin is an aid, not
   and the walkthrough now say so (found by the eval re-run).
 - `nvda_capture.js`: per-finding checks were skipped when a finding's `url` was a relative file name.
 
+### Evaluation
+- All four eval cases re-run on 0.2.0 with and without the skill; results and the three corrected checks are in
+  `docs/evaluation.md`.
+
 ### Not verified
 - The NVDA pass has still only run in mock mode; its first run on a Windows PC is pending.
 - The Android collector has only run on captured files; a run against a device or emulator is pending.

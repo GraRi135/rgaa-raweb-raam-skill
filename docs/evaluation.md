@@ -20,6 +20,49 @@ skill, grade the outputs on written assertions, improve, repeat. Everything belo
 | Web cases, round 1 (3 cases, 36 assertions) | 36 / 36 | 33 / 36 |
 | Web cases, round 2 after improvements (38 assertions) | 38 / 38 | 33 / 38 |
 | Android case (12 assertions) | 12 / 12 | 5 / 12 |
+| Round 3 (version 0.2.0, newer model), web cases, checks as written | 36 / 38 | 34 / 38 |
+| Round 3, web cases, after three checks were corrected | 38 / 38 | 34 / 38 |
+| Round 3, Android case, check as written | 11 / 12 | 8 / 12 |
+| Round 3, Android case, after the check was corrected | 12 / 12 | 9 / 12 |
+
+### Round 3 (23 and 24 December 2026)
+
+All four cases were run again, with and without the skill, on version 0.2.0 and on a newer Claude model than the
+earlier rounds. Per case, corrected checks (as written in brackets where it differs):
+
+| Case | With the skill | Without the skill |
+|---|---|---|
+| audit-homepage-raweb (16) | 16 (15) | 13 |
+| compute-rate-declaration-rgaa (9) | 9 | 8 |
+| review-react-modal-raweb (13) | 13 (12) | 13 |
+| audit-android-screen-raam (12) | 12 (11) | 9 (8) |
+
+Three checks were corrected after the run, each against the official text. Both sets of figures are given because
+changing a check after seeing the result favours the skill:
+
+* **Android, web view.** The check and `android_audit.py` both said the content of a web view is evaluated with the
+  web criteria. [RAAM 1.1](https://accessibilite.public.lu/fr/raam1.1/referentiel-technique.html) says web views
+  under the publisher's responsibility conform to RAAM like the other screens. The answer with the skill followed
+  the standard and failed the check. The tool and the check are fixed.
+* **React modal, close control.** The check accepted test 7.1.3 or criterion 11.9 only. The official methodology of
+  test 7.1.1 checks that the component has an explicit name, so 7.1.1 is accepted too.
+* **Homepage, untested criteria.** The check expected contrast (3.2) among the untested criteria. Since 0.2.0 the
+  skill measures contrast in a rendered page, so a stated measurement is accepted too.
+
+What round 3 shows:
+
+* **The baseline is stronger than before.** Without the skill the model now gets 13 of 13 on the React modal case
+  and 8 or 9 of 12 on Android (5 before). The React modal case no longer separates the two configurations.
+* **Where the skill still adds something.** On the homepage, findings carry RAWeb test numbers checked against the
+  official text (the baseline cited criteria from memory, assessed 106 of the 136 criteria and left topics 14 to 17
+  out), and the report says what remains untested and how to test it. In the statement, nothing is asserted that
+  was not provided. On Android: the decision left open for the hero image, contrast given as an estimate, and the
+  composition of the RAAM sample.
+* **Cost.** On the three cases where both runs were measured, the skill used about 50 % more tokens (178k against
+  121k, 207k against 137k, 272k against 173k). Durations were similar where measured.
+* **Limits of this round.** One run per configuration, so a difference of one assertion is within noise. Three of
+  the eight runs were interrupted by a usage limit and resumed. Grading was done by separate model runs with strict
+  instructions, not by a person.
 
 The model already knows the criteria well; the skill's measurable value is where memory fails: the exact scope of
 [RAWeb 1.1](https://accessibilite.public.lu/en/raweb1.1/criteres.html) (136 criteria, not 106), test numbers matching the official wording, RAAM's 15-topic numbering (the baseline
@@ -38,8 +81,12 @@ third-party sites and were produced without assistive technologies.
 
 ## Known weaknesses
 
-* No screen reader anywhere in the loop: the largest class of criteria stays "not tested".
-* Contrast is computed from declared or dominant colours; text over images and gradients needs a manual measure.
+* No screen reader in the evaluated loop: the NVDA pass exists since 0.2.0 but has only run in mock mode, so the
+  largest class of criteria stays "not tested" until it has run on a Windows PC.
+* Contrast is measured in the rendered page by the probes since 0.2.0; text over images and gradients is reported as
+  unresolved and needs a manual measure. On Android it remains an estimate from the screenshot.
+* The eval cases are small and fictional. The newer model passes most of them without the skill, so they no longer
+  measure the multi-page audit, the illustrated report, the probes or the NVDA review.
 * The scanner's REVIEW heuristics (generic link text, visual headings, suspicious alt) over-report on large pages.
 * A full site audit with the skill costs 200k tokens or more per run.
 

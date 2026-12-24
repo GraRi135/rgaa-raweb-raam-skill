@@ -120,8 +120,10 @@ Findings file schema and per-finding options (`selector`, `badge`, `caption`, `s
 ## Evaluation (summary; details in docs/evaluation.md)
 
 Four eval cases under `skills/rgaa-raweb-audit/evals/` (RAWeb homepage audit, RGAA grid + statement, React modal
-review, Android screen RAAM). Last recorded results: with the skill 38/38 web assertions and 12/12 Android, baseline
-without the skill 33/38 and 5/12. The SIP corpus (228 published audits: 42 full, 186 simplified) was used to calibrate
+review, Android screen RAAM). Round 3 (23-24 Dec 2026, version 0.2.0, newer model): with the skill 38/38 web and 12/12 Android,
+baseline 34/38 and 9/12, after three checks were corrected against the official text (as written: 36/38 and 11/12
+against 34/38 and 8/12). The baseline got much stronger (React modal 13/13 without the skill); the skill costs about
+50 % more tokens. Earlier rounds (4 Nov): 38/38 and 12/12 against 33/38 and 5/12. The SIP corpus (228 published audits: 42 full, 186 simplified) was used to calibrate
 report structure and the "test first what fails most" guidance; headline figures recounted on 2026-11-04.
 
 ## How to resume locally
